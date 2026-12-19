@@ -9,7 +9,7 @@
 
 {% if error %}<p class="error">{{error}}</p>{% endif %}
 
-{% if students %}
+{% if students and not closed %}
 <form action="/exams/{{exam.id}}/enroll" method="post">
   <div class="columns">
     <p>

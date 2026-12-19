@@ -14,6 +14,7 @@
 {% if pdf_url %}<p><a href="{{pdf_url}}">Download PDF</a></p>{% endif %}
 
 <p>Enrolled students: {{exam.enrollments | length}}</p>
+<p>After printing the sheets, no more students can be enrolled in this exam.</p>
 <form action="/exams/{{exam.id}}/print" method="post">
   <input type="submit" value="Print">
 </form>

@@ -1,6 +1,8 @@
+from xmlrpc import client
+
 import requests
 
-from settings import PRESENCE_API, USER_API
+from settings import PRESENCE_API, PRINTING_API, USER_API
 
 
 class ServiceUnavailable(Exception):
@@ -14,6 +16,14 @@ def call_api(url, params=None):
 
         return response.json()
     except requests.RequestException as err:
+        raise ServiceUnavailable() from err
+
+
+# the sheets printed for the exam, empty if it was not printed yet
+def get_sheet_ids(exam_id):
+    try:
+        return client.ServerProxy(PRINTING_API).get_sheet_ids(exam_id)
+    except (client.Error, OSError) as err:
         raise ServiceUnavailable() from err
 
 

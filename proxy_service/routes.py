@@ -19,6 +19,7 @@ ROUTES = [
     ("/scans", CORRECTION_SERVICE, "administrator"),
     ("/scans/upload", CORRECTION_SERVICE, "administrator"),
     ("/scans/<int:exam_pdf_id>/pdf", CORRECTION_SERVICE, "administrator"),
+    ("/scans/<int:exam_pdf_id>/remove", CORRECTION_SERVICE, "administrator"),
     ("/corrections", CORRECTION_SERVICE, "professor"),
     ("/corrections/done", CORRECTION_SERVICE, "professor"),
     ("/corrections/<int:correction_id>", CORRECTION_SERVICE, "professor"),

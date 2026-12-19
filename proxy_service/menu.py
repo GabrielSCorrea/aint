@@ -3,8 +3,7 @@
 MENU = {
     "administrator": {
         "Schedule Exam": "/exams/create",  # AD_1
-        "Enroll Students": "/exams",  # AD_2
-        "Order Printing": "/exams",  # AD_3
+        "Exams": "/exams",  # AD_2 and AD_3, with the links of each exam
         "Assign Professors": "/assignments/create",  # AD_4
         "Upload Scans": "/scans/upload",  # AD_5
         "Dashboard": "/options/dashboard",  # AD_6
@@ -13,8 +12,7 @@ MENU = {
         "Associate Student with Sheet": "/attendances",  # EI_1
     },
     "professor": {
-        "Assigned Resolutions": "/corrections",  # PR_1
-        "Correct Answers": "/corrections",  # PR_2
+        "Answers to Correct": "/corrections",  # PR_1 and PR_2
         "Corrected Answers": "/corrections/done",  # PR_3
     },
     "student": {

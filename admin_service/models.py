@@ -19,18 +19,23 @@ class Exam(Base):
     def __repr__(self):
         return f"<Exam(id={self.id}, date='{self.date}', course='{self.course}')>"
 
-    @staticmethod
-    def validate(date, course):
+    @classmethod
+    def validate(cls, date, course):
         if not date:
             return "date is empty"
 
         try:
-            datetime.date.fromisoformat(date)
+            exam_date = datetime.date.fromisoformat(date)
         except ValueError:
             return f"invalid date '{date}' (expected YYYY-MM-DD)"
 
         if not course:
             return "course is empty"
+
+        # a course has only one exam in each day
+        for exam in session.query(cls).filter_by(date=exam_date):
+            if exam.course.casefold() == course.casefold():
+                return f"{exam.course} already has an exam on {date}"
 
         return None
 

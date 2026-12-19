@@ -75,6 +75,7 @@ class ExamCorrectionPdf(Base):
         "QuestionCorrection",
         back_populates="exam_pdf",
         order_by="QuestionCorrection.id",
+        cascade="all, delete-orphan",
     )
 
     def __repr__(self):
@@ -87,6 +88,15 @@ class ExamCorrectionPdf(Base):
     @classmethod
     def get(cls, exam_pdf_id):
         return session.get(cls, exam_pdf_id)
+
+    @property
+    def is_graded(self):
+        return any(correction.evaluated for correction in self.corrections)
+
+    # deletes the scan and all its pages
+    def delete(self):
+        session.delete(self)
+        session.commit()
 
     @classmethod
     def create(cls, exam_id, pdf, pages):

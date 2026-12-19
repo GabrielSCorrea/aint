@@ -20,7 +20,7 @@ def schedule_exam():
         return render_template("schedule_exam.html")
     else:
         date = request.form["date"]
-        course = request.form["course"].strip()
+        course = " ".join(request.form["course"].split())
 
         error = models.Exam.validate(date, course)
 
@@ -44,6 +44,17 @@ def enroll_exam(exam_id):
         students = utils.get_users("student")
     except utils.ServiceUnavailable:
         return render_enroll_page(exam, {}, error="user service unavailable"), 503
+
+    try:
+        printed = bool(utils.get_sheet_ids(exam.id))
+    except utils.ServiceUnavailable:
+        error = "printing service unavailable"
+        return render_enroll_page(exam, students, closed=True, error=error), 503
+
+    # each enrolled student needs a sheet, so the enrollment closes when they are printed
+    if printed:
+        error = "the sheets were already printed, no more students can be enrolled"
+        return render_enroll_page(exam, students, closed=True, error=error)
 
     if request.method == "GET":
         return render_enroll_page(exam, students)
@@ -158,10 +169,9 @@ def get_exam_sheets(exam_id):
     if models.Exam.get(exam_id) is None:
         return jsonify(error="exam not found"), 404
 
-    proxy = client.ServerProxy(PRINTING_API)
     try:
-        return jsonify(proxy.get_sheet_ids(exam_id))
-    except (client.Error, OSError):
+        return jsonify(utils.get_sheet_ids(exam_id))
+    except utils.ServiceUnavailable:
         return jsonify(error="printing service unavailable"), 503
 
 

@@ -14,6 +14,9 @@ def register_urls(app):
         "/scans/upload", view_func=views.upload_scan, methods=["GET", "POST"]
     )
     app.add_url_rule("/scans/<int:exam_pdf_id>/pdf", view_func=views.download_scan)
+    app.add_url_rule(
+        "/scans/<int:exam_pdf_id>/remove", view_func=views.remove_scan, methods=["POST"]
+    )
 
     app.add_url_rule("/corrections", view_func=views.list_pending)
     app.add_url_rule("/corrections/done", view_func=views.list_corrected)

@@ -89,8 +89,27 @@ def render_assign_page(exams, professors, **values):
     )
 
 
-def list_scans():
-    return render_template("list_scans.html", scans=models.ExamCorrectionPdf.all())
+def list_scans(error=None):
+    return render_template(
+        "list_scans.html",
+        scans=models.ExamCorrectionPdf.all(),
+        exams=utils.get_exams(),
+        error=error,
+    )
+
+
+# a graded scan cannot be removed, as its grades are also in the grades service
+def remove_scan(exam_pdf_id):
+    exam_pdf = models.ExamCorrectionPdf.get(exam_pdf_id)
+    if exam_pdf is None:
+        abort(404)
+
+    if exam_pdf.is_graded:
+        return list_scans(error="this scan already has graded answers")
+
+    exam_pdf.delete()
+
+    return redirect("/scans")
 
 
 # the sheets must be from the selected exam and not be uploaded yet
