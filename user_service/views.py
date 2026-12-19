@@ -1,4 +1,4 @@
-from flask import redirect, render_template, request
+from flask import jsonify, redirect, render_template, request
 
 import models
 import utils
@@ -53,3 +53,32 @@ def bulk_add_users():
         models.User.bulk_create(users)
 
         return redirect("/users")
+
+
+def user_json(user):
+    return {"id": user.id, "name": user.name, "role": user.role_name}
+
+
+def login():
+    data = request.get_json(silent=True) or {}
+    name = str(data.get("name", "")).strip()
+    password = str(data.get("password", ""))
+
+    if not name or not password:
+        return jsonify(error="name and password are required"), 400
+
+    user = models.User.authenticate(name, password)
+
+    if not user:
+        return jsonify(error="invalid name or password"), 401
+
+    return jsonify(user_json(user))
+
+
+def get_user(user_id):
+    user = models.User.get(user_id)
+
+    if not user:
+        return jsonify(error="user not found"), 404
+
+    return jsonify(user_json(user))

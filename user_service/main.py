@@ -1,9 +1,11 @@
 from flask import Flask
 
+from models import bcrypt
 from settings import session
 from urls import register_urls
 
 app = Flask(__name__)
+bcrypt.init_app(app)
 register_urls(app)
 
 
