@@ -108,6 +108,20 @@ def api_login():
     return jsonify(user_json(user))
 
 
+# GET /api/users?role=student
+def get_users():
+    role = request.args.get("role")
+
+    if role not in models.ROLES:
+        return jsonify(error=f"role must be one of: {', '.join(models.ROLES)}"), 400
+
+    users = []
+    for user in models.User.with_role(role):
+        users.append(user_json(user))
+
+    return jsonify(users)
+
+
 def get_user(user_id):
     user = models.User.get(user_id)
 

@@ -182,6 +182,31 @@ img {
   border-radius: 4px;
 }
 
+.columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 64px;
+}
+
+.columns h4 {
+  margin: 16px 0 0;
+}
+
+.remove {
+  margin: 0 0 8px 8px;
+  padding: 4px 12px;
+  border: none;
+  border-radius: 6px;
+  background: #b42318;
+  color: #ffffff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.remove:hover {
+  background: #7a1710;
+}
+
 .error,
 .success {
   margin: 16px 0;

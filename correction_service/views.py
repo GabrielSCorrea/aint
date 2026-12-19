@@ -12,39 +12,81 @@ def index():
 
 
 def list_assignments():
+    try:
+        exams = utils.get_exams()
+        professors = utils.get_professors()
+    except utils.ServiceUnavailable:
+        error = "could not get the exams and the professors"
+        return render_template("list_assignments.html", error=error), 503
+
     return render_template(
-        "list_assignments.html", assignments=models.ProfessorAssignment.all()
+        "list_assignments.html",
+        assignments=models.ProfessorAssignment.all(),
+        exams=exams,
+        professors=professors,
     )
 
 
 def assign_professor():
-    if request.method == "GET":
-        return render_template("assign_professor.html", questions=QUESTIONS)
-    else:
-        exam_id = utils.parse_int(request.form["exam_id"])
-        question_number = utils.parse_int(request.form["question_number"])
-        professor_id = utils.parse_int(request.form["professor_id"])
+    try:
+        exams = utils.get_exams()
+        professors = utils.get_professors()
+    except utils.ServiceUnavailable:
+        error = "could not get the exams and the professors"
+        return render_assign_page({}, {}, error=error), 503
 
-        error = models.ProfessorAssignment.validate(
-            exam_id, question_number, professor_id
-        )
-        if error is None:
-            assignment = models.ProfessorAssignment.get(exam_id, question_number)
-            if assignment is not None:
-                error = f"question {question_number} of exam {exam_id} is already assigned to professor {assignment.professor_id}"
+    if request.method == "GET":
+        return render_assign_page(exams, professors)
+    else:
+        exam_id = request.form.get("exam_id", type=int)
+        question_number = request.form.get("question_number", type=int)
+        professor_id = request.form.get("professor_id", type=int)
+
+        if exam_id not in exams:
+            error = "select an exam"
+        elif professor_id not in professors:
+            error = "select a professor"
+        else:
+            error = models.ProfessorAssignment.validate(
+                exam_id, question_number, professor_id
+            )
+
         if error:
-            return render_template(
-                "assign_professor.html",
-                questions=QUESTIONS,
+            return render_assign_page(
+                exams,
+                professors,
                 error=error,
-                exam_id=request.form["exam_id"],
+                exam_id=exam_id,
                 question_number=question_number,
-                professor_id=request.form["professor_id"],
+                professor_id=professor_id,
             )
 
         models.ProfessorAssignment.assign(exam_id, question_number, professor_id)
 
         return redirect("/assignments")
+
+
+def render_assign_page(exams, professors, **values):
+    # used by the page to show who is already assigned in the selected exam
+    assignments = []
+    for assignment in models.ProfessorAssignment.all():
+        assignments.append(
+            {
+                "exam_id": assignment.exam_id,
+                "question_number": assignment.question_number,
+                "professor_id": assignment.professor_id,
+                "professor_name": professors.get(assignment.professor_id, "unknown"),
+            }
+        )
+
+    return render_template(
+        "assign_professor.html",
+        exams=exams,
+        professors=professors,
+        assignments=assignments,
+        questions=QUESTIONS,
+        **values,
+    )
 
 
 def list_scans():
@@ -102,11 +144,31 @@ def download_scan(exam_pdf_id):
     )
 
 
+# the user that made the request, identified by the proxy
+def current_user_id():
+    return request.headers.get("X-User-Id", type=int)
+
+
+# professors can only access the answers of the questions assigned to them
+def get_assigned_correction(correction_id):
+    correction = models.QuestionCorrection.get(correction_id)
+    if correction is None:
+        abort(404)
+
+    assignment = models.ProfessorAssignment.get(
+        correction.exam_pdf.exam_id, correction.question_number
+    )
+    if assignment is None or assignment.professor_id != current_user_id():
+        abort(403)
+
+    return correction
+
+
 def list_pending():
     return render_template(
         "list_corrections.html",
         title="Answers to Correct",
-        corrections=models.QuestionCorrection.list_with_professor(False),
+        corrections=models.QuestionCorrection.for_professor(current_user_id(), False),
     )
 
 
@@ -114,14 +176,12 @@ def list_corrected():
     return render_template(
         "list_corrections.html",
         title="Corrected Answers",
-        corrections=models.QuestionCorrection.list_with_professor(True),
+        corrections=models.QuestionCorrection.for_professor(current_user_id(), True),
     )
 
 
 def correct_answer(correction_id):
-    correction = models.QuestionCorrection.get(correction_id)
-    if correction is None:
-        abort(404)
+    correction = get_assigned_correction(correction_id)
 
     if request.method == "GET":
         return render_template(
@@ -148,9 +208,7 @@ def correct_answer(correction_id):
 
 
 def correction_image(correction_id):
-    correction = models.QuestionCorrection.get(correction_id)
-    if correction is None:
-        abort(404)
+    correction = get_assigned_correction(correction_id)
 
     return send_file(BytesIO(correction.image), mimetype="image/png")
 

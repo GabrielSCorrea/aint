@@ -5,16 +5,70 @@
 
 {% if error %}<p class="error">{{error}}</p>{% endif %}
 
+{% if exams %}
 <form action="/assignments/create" method="post">
-  <p>Exam id: <input type="text" name="exam_id" value="{{exam_id}}"></p>
+  <p>Exam:
+    <select name="exam_id" id="exam">
+      <option value="">Select an exam</option>
+      {% for id, name in exams.items() %}
+      <option value="{{id}}" {% if id == exam_id %}selected{% endif %}>{{name}}</option>
+      {% endfor %}
+    </select>
+  </p>
   <p>Question:
-    <select name="question_number">
+    <select name="question_number" id="question">
       {% for q in range(1, questions + 1) %}
       <option value="{{q}}" {% if q == question_number %}selected{% endif %}>{{q}}</option>
       {% endfor %}
     </select>
   </p>
-  <p>Professor id: <input type="text" name="professor_id" value="{{professor_id}}"></p>
-  <input type="submit">
+  <p id="assigned-professor" hidden></p>
+  <div id="professor-fields">
+    <p>Professor:
+      <select name="professor_id" id="professor">
+        <option value="">Select a professor</option>
+        {% for id, name in professors.items() %}
+        <option value="{{id}}" {% if id == professor_id %}selected{% endif %}>{{name}}</option>
+        {% endfor %}
+      </select>
+    </p>
+    <input type="submit" value="Assign">
+  </div>
 </form>
+
+<script>
+  const assignments = {{assignments | tojson}};
+
+  const examSelect = document.getElementById("exam");
+  const questionSelect = document.getElementById("question");
+  const professorSelect = document.getElementById("professor");
+  const assignedProfessor = document.getElementById("assigned-professor");
+  const professorFields = document.getElementById("professor-fields");
+  const professorOptions = Array.from(professorSelect.options);
+
+  function updatePage() {
+    const examAssignments = assignments.filter((a) => a.exam_id == examSelect.value);
+
+    // if the question already has a professor, shows the name instead of the dropdown
+    const assigned = examAssignments.find((a) => a.question_number == questionSelect.value);
+    assignedProfessor.textContent = assigned ? "Professor assigned: " + assigned.professor_name : "";
+    assignedProfessor.hidden = !assigned;
+    professorFields.hidden = Boolean(assigned);
+
+    // only shows the professors without a question in this exam
+    const selected = professorSelect.value;
+    const available = professorOptions.filter(
+      (option) => !examAssignments.some((a) => a.professor_id == option.value)
+    );
+    professorSelect.replaceChildren(...available);
+    professorSelect.value = available.some((option) => option.value == selected) ? selected : "";
+  }
+
+  examSelect.onchange = updatePage;
+  questionSelect.onchange = updatePage;
+  updatePage();
+</script>
+{% elif not error %}
+<p>No exams scheduled.</p>
+{% endif %}
 {% endblock %}

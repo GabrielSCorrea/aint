@@ -1,8 +1,8 @@
 <div>
   <h1>Exam System</h1>
   <ul>
-    {% for option, title in menu.items() %}
-    <li><a href="/options/{{option}}">{{title}}</a></li>
+    {% for title, path in menu.items() %}
+    <li><a href="{{path}}">{{title}}</a></li>
     {% endfor %}
     <li>
       <form action="/logout" method="post">

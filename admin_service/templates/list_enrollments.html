@@ -1,14 +1,13 @@
 {% extends 'layout.html' %}
 
 {% block content %}
-<h3>Student Enrollments</h3>
+<h3>Enrolled Exams</h3>
 
 {% if enrollments %}
 <table border="1">
-  <tr><th>Student Id</th><th>Exam Id</th><th>Date</th><th>Course</th></tr>
+  <tr><th>Exam Id</th><th>Date</th><th>Course</th></tr>
   {% for en in enrollments %}
   <tr>
-    <td>{{en.student_id}}</td>
     <td>{{en.exam.id}}</td>
     <td>{{en.exam.date}}</td>
     <td>{{en.exam.course}}</td>
@@ -16,6 +15,6 @@
   {% endfor %}
 </table>
 {% else %}
-<p>No enrollments.</p>
+<p>You are not enrolled in any exam.</p>
 {% endif %}
 {% endblock %}

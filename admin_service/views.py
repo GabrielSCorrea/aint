@@ -1,10 +1,10 @@
 from xmlrpc import client
 
-from flask import abort, redirect, render_template, request
+from flask import abort, jsonify, redirect, render_template, request
 
 import models
 import utils
-from settings import ALREADY_PRINTED_FAULT, PRINTING_API, PRINTING_SERVICE
+from settings import ALREADY_PRINTED_FAULT, PRINTING_API
 
 
 def index():
@@ -40,33 +40,43 @@ def enroll_exam(exam_id):
     if exam is None:
         abort(404)
 
+    try:
+        students = utils.get_students()
+    except utils.ServiceUnavailable:
+        return render_enroll_page(exam, {}, error="user service unavailable"), 503
+
     if request.method == "GET":
-        return render_template("enroll_exam.html", exam=exam)
+        return render_enroll_page(exam, students)
     else:
-        text = request.form["student_ids"]
-        student_ids, errors = utils.parse_student_ids(text)
+        student_ids = request.form.getlist("student_ids", type=int)
 
-        if not student_ids and not errors:
-            errors = ["no student ids given"]
+        if not student_ids:
+            return render_enroll_page(exam, students, error="no students selected")
 
-        if errors:
-            return render_template(
-                "enroll_exam.html", exam=exam, student_ids_text=text, errors=errors
-            )
-
-        new_ids = models.Enrollment.bulk_create(exam.id, student_ids)
-
-        unique_ids = []
         for student_id in student_ids:
-            if student_id not in unique_ids:
-                unique_ids.append(student_id)
+            if student_id not in students:
+                error = f"there is no student with id {student_id}"
+                return render_enroll_page(exam, students, error=error)
 
-        return render_template(
-            "enroll_exam.html",
-            exam=exam,
-            new_ids=new_ids,
-            skipped=len(unique_ids) - len(new_ids),
-        )
+        new_names = []
+        for student_id in models.Enrollment.bulk_create(exam.id, student_ids):
+            new_names.append(students[student_id])
+
+        return render_enroll_page(exam, students, new_names=new_names)
+
+
+def render_enroll_page(exam, students, **values):
+    enrolled_ids = []
+    for enrollment in exam.enrollments:
+        enrolled_ids.append(enrollment.student_id)
+
+    return render_template(
+        "enroll_exam.html",
+        exam=exam,
+        students=students,
+        enrolled_ids=enrolled_ids,
+        **values,
+    )
 
 
 def order_printing(exam_id):
@@ -82,7 +92,8 @@ def order_printing(exam_id):
             "order_printing.html", exam=exam, error="no students enrolled"
         )
 
-    pdf_url = f"{PRINTING_SERVICE}/exams/{exam.id}/pdf"
+    # the proxy forwards this path to the printing service
+    pdf_url = f"/exams/{exam.id}/pdf"
     proxy = client.ServerProxy(PRINTING_API)
     try:
         sheet_ids = proxy.print_exam(
@@ -106,4 +117,19 @@ def order_printing(exam_id):
 
 
 def list_enrollments():
-    return render_template("list_enrollments.html", enrollments=models.Enrollment.all())
+    student_id = request.headers.get("X-User-Id", type=int)
+
+    return render_template(
+        "list_enrollments.html",
+        enrollments=models.Enrollment.for_student(student_id),
+    )
+
+
+def get_exams():
+    exams = []
+    for exam in models.Exam.all():
+        exams.append(
+            {"id": exam.id, "date": exam.date.isoformat(), "course": exam.course}
+        )
+
+    return jsonify(exams)

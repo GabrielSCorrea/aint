@@ -14,4 +14,5 @@ def register_urls(app):
     )
 
     app.add_url_rule("/api/login", view_func=views.api_login, methods=["POST"])
+    app.add_url_rule("/api/users", view_func=views.get_users)
     app.add_url_rule("/api/users/<int:user_id>", view_func=views.get_user)

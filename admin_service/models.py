@@ -63,8 +63,13 @@ class Enrollment(Base):
         return f"<Enrollment(exam_id={self.exam_id}, student_id={self.student_id})>"
 
     @classmethod
-    def all(cls):
-        return session.query(cls).order_by(cls.exam_id, cls.student_id).all()
+    def for_student(cls, student_id):
+        return (
+            session.query(cls)
+            .filter(cls.student_id == student_id)
+            .order_by(cls.exam_id)
+            .all()
+        )
 
     @classmethod
     def bulk_create(cls, exam_id, student_ids):

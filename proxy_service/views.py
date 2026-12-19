@@ -4,7 +4,9 @@ from flask_login import current_user, login_required, login_user, logout_user
 from auth import User
 from menu import MENU
 from settings import USER_API
-from utils import ServiceUnavailable, call_api
+from utils import ServiceUnavailable, call_api, forward_request
+
+FORWARDED_HEADERS = ["Content-Type", "Content-Disposition", "Location"]
 
 
 @login_required
@@ -18,12 +20,47 @@ def index():
 @login_required
 def select_option(option):
     menu = MENU[current_user.role]
-    if option not in menu:
-        abort(403)
+    for title, path in menu.items():
+        if path == request.path:
+            return render_template(
+                "option.html", user=current_user, menu=menu, title=title
+            )
 
-    return render_template(
-        "option.html", user=current_user, menu=menu, title=menu[option]
-    )
+    abort(403)
+
+
+def forward_to(service):
+    def view(**path_values):
+        return forward(service)
+
+    return view
+
+
+def forward(service):
+    menu = MENU[current_user.role]
+
+    try:
+        response = forward_request(service, request, current_user)
+    except ServiceUnavailable:
+        page = render_template("unavailable.html", user=current_user, menu=menu)
+        return page, 503
+
+    headers = {}
+    for name in FORWARDED_HEADERS:
+        if name in response.headers:
+            headers[name] = response.headers[name]
+
+    # the pages keep their content, but with the menu of the proxy
+    body = response.content
+    if headers.get("Content-Type", "").startswith("text/html"):
+        _, main, rest = response.text.partition("<main>")
+        if main:
+            content, _, _ = rest.rpartition("</main>")
+            body = render_template(
+                "service_page.html", user=current_user, menu=menu, content=content
+            )
+
+    return body, response.status_code, headers
 
 
 def login():

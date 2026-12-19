@@ -20,3 +20,5 @@ def register_urls(app):
     )
 
     app.add_url_rule("/enrollments", view_func=views.list_enrollments)
+
+    app.add_url_rule("/api/exams", view_func=views.get_exams)

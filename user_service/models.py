@@ -67,6 +67,15 @@ class User(UserMixin, Base):
         return session.query(cls).order_by(cls.id).all()
 
     @classmethod
+    def with_role(cls, role):
+        return (
+            session.query(cls)
+            .filter_by(role=Role[role.upper()])
+            .order_by(cls.name)
+            .all()
+        )
+
+    @classmethod
     def get(cls, user_id):
         return session.get(cls, user_id)
 

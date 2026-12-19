@@ -9,6 +9,9 @@ engine = create_engine(f"sqlite:///{DATABASE_FILE}", echo=False)
 Base = declarative_base()
 session = scoped_session(sessionmaker(bind=engine))
 
+USER_SERVICE = "http://localhost:5001"
+USER_API = USER_SERVICE + "/api"
+
 PRINTING_SERVICE = "http://localhost:5003"
 PRINTING_API = PRINTING_SERVICE + "/api"
 ALREADY_PRINTED_FAULT = 2

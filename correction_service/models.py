@@ -22,8 +22,8 @@ class ProfessorAssignment(Base):
     def __repr__(self):
         return f"<ProfessorAssignment(exam_id={self.exam_id}, question_number={self.question_number}, professor_id={self.professor_id})>"
 
-    @staticmethod
-    def validate(exam_id, question_number, professor_id):
+    @classmethod
+    def validate(cls, exam_id, question_number, professor_id):
         if exam_id is None or exam_id < 1:
             return "invalid exam id"
 
@@ -32,6 +32,17 @@ class ProfessorAssignment(Base):
 
         if professor_id is None or professor_id < 1:
             return "invalid professor id"
+
+        if cls.get(exam_id, question_number):
+            return f"question {question_number} already has a professor"
+
+        # each question of an exam is corrected by a different professor
+        if (
+            session.query(cls)
+            .filter_by(exam_id=exam_id, professor_id=professor_id)
+            .first()
+        ):
+            return "this professor already has another question of this exam"
 
         return None
 
@@ -128,17 +139,18 @@ class QuestionCorrection(Base):
         return session.get(cls, correction_id)
 
     @classmethod
-    def list_with_professor(cls, evaluated):
+    def for_professor(cls, professor_id, evaluated):
         return (
-            session.query(cls, ProfessorAssignment.professor_id)
+            session.query(cls)
             .join(cls.exam_pdf)
-            .outerjoin(
+            .join(
                 ProfessorAssignment,
                 and_(
                     ProfessorAssignment.exam_id == ExamCorrectionPdf.exam_id,
                     ProfessorAssignment.question_number == cls.question_number,
                 ),
             )
+            .filter(ProfessorAssignment.professor_id == professor_id)
             .filter(cls.evaluated == evaluated)
             .order_by(ExamCorrectionPdf.exam_id, cls.question_number, cls.id)
             .all()

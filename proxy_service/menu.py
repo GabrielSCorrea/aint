@@ -1,24 +1,25 @@
-# the options of each role (project description, section 1.2)
+# the options of each role (project description, section 1.2) and the page each one opens
+# the paths starting with /options/ are placeholders for pages that do not exist yet
 MENU = {
     "administrator": {
-        "schedule-exam": "Schedule Exam",  # AD_1
-        "enroll-students": "Enroll Students",  # AD_2
-        "order-printing": "Order Printing",  # AD_3
-        "assign-professors": "Assign Professors",  # AD_4
-        "upload-scans": "Upload Scans",  # AD_5
-        "dashboard": "Dashboard",  # AD_6
+        "Schedule Exam": "/exams/create",  # AD_1
+        "Enroll Students": "/exams",  # AD_2
+        "Order Printing": "/exams",  # AD_3
+        "Assign Professors": "/assignments/create",  # AD_4
+        "Upload Scans": "/scans/upload",  # AD_5
+        "Dashboard": "/options/dashboard",  # AD_6
     },
     "invigilator": {
-        "associate-sheet": "Associate Student with Sheet",  # EI_1
+        "Associate Student with Sheet": "/options/associate-sheet",  # EI_1
     },
     "professor": {
-        "assigned-resolutions": "Assigned Resolutions",  # PR_1
-        "correct-answers": "Correct Answers",  # PR_2
-        "corrected-answers": "Corrected Answers",  # PR_3
+        "Assigned Resolutions": "/corrections",  # PR_1
+        "Correct Answers": "/corrections",  # PR_2
+        "Corrected Answers": "/corrections/done",  # PR_3
     },
     "student": {
-        "enrolled-exams": "Enrolled Exams",  # ST_1
-        "final-grades": "Final Grades",  # ST_2
-        "scans-and-corrections": "Scans and Corrections",  # ST_3
+        "Enrolled Exams": "/enrollments",  # ST_1
+        "Final Grades": "/options/final-grades",  # ST_2
+        "Scans and Corrections": "/options/scans-and-corrections",  # ST_3
     },
 }

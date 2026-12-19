@@ -1,8 +1,41 @@
 import cv2
 import numpy as np
 import pymupdf
+import requests
 
-from settings import QUESTIONS
+from settings import ADMIN_API, QUESTIONS, USER_API
+
+
+class ServiceUnavailable(Exception):
+    pass
+
+
+def call_api(url, params=None):
+    try:
+        response = requests.get(url, params=params, timeout=5)
+        response.raise_for_status()
+
+        return response.json()
+    except requests.RequestException as err:
+        raise ServiceUnavailable() from err
+
+
+# the course and date of every exam in the admin service, by id
+def get_exams():
+    exams = {}
+    for exam in call_api(f"{ADMIN_API}/exams"):
+        exams[exam["id"]] = f"{exam['course']} - {exam['date']}"
+
+    return exams
+
+
+# the name of every professor in the user service, by id
+def get_professors():
+    professors = {}
+    for user in call_api(f"{USER_API}/users", {"role": "professor"}):
+        professors[user["id"]] = user["name"]
+
+    return professors
 
 
 def parse_int(text):
