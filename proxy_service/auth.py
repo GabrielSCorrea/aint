@@ -1,14 +1,12 @@
 from functools import wraps
 
-from flask import abort
+from flask import abort, jsonify, redirect, request
 from flask_login import LoginManager, UserMixin, current_user, login_required
 
 from settings import USER_API
 from utils import call_api
 
 login_manager = LoginManager()
-login_manager.login_view = "login"
-login_manager.login_message = None
 
 
 class User(UserMixin):
@@ -16,6 +14,15 @@ class User(UserMixin):
         self.id = data["id"]
         self.name = data["name"]
         self.role = data["role"]
+
+
+# the pages go to the login, but AJAX needs an error instead of the HTML of the login page
+@login_manager.unauthorized_handler
+def unauthorized():
+    if request.path.startswith("/api/"):
+        return jsonify(error="login required"), 401
+
+    return redirect("/login")
 
 
 @login_manager.user_loader

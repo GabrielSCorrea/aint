@@ -3,16 +3,16 @@ import numpy as np
 import pymupdf
 import requests
 
-from settings import ADMIN_API, QUESTIONS, USER_API
+from settings import ADMIN_API, QUESTIONS
 
 
 class ServiceUnavailable(Exception):
     pass
 
 
-def call_api(url, params=None):
+def call_admin(path):
     try:
-        response = requests.get(url, params=params, timeout=5)
+        response = requests.get(ADMIN_API + path, timeout=10)
         response.raise_for_status()
 
         return response.json()
@@ -23,17 +23,17 @@ def call_api(url, params=None):
 # the course and date of every exam in the admin service, by id
 def get_exams():
     exams = {}
-    for exam in call_api(f"{ADMIN_API}/exams"):
+    for exam in call_admin("/exams"):
         exams[exam["id"]] = f"{exam['course']} - {exam['date']}"
 
     return exams
 
 
-# the name of every professor in the user service, by id
+# the name of every professor, by id
 def get_professors():
     professors = {}
-    for user in call_api(f"{USER_API}/users", {"role": "professor"}):
-        professors[user["id"]] = user["name"]
+    for professor in call_admin("/professors"):
+        professors[professor["id"]] = professor["name"]
 
     return professors
 

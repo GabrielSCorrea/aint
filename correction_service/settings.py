@@ -9,7 +9,6 @@ engine = create_engine(f"sqlite:///{DATABASE_FILE}", echo=False)
 Base = declarative_base()
 session = scoped_session(sessionmaker(bind=engine))
 
-USER_API = "http://localhost:5001/api"
 ADMIN_API = "http://localhost:5002/api"
 
 QUESTIONS = 4

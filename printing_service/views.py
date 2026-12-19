@@ -44,3 +44,7 @@ def print_exam(exam_id, date, course, sheets_num):
         raise Fault(ALREADY_PRINTED_FAULT, error)
 
     return models.ResolutionSheet.bulk_create(exam_id, date, course, sheets_num)
+
+
+def get_sheet_ids(exam_id):
+    return models.ResolutionSheet.ids_for_exam(exam_id)

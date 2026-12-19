@@ -59,6 +59,14 @@ class ResolutionSheet(Base):
         )
 
     @classmethod
+    def ids_for_exam(cls, exam_id):
+        sheet_ids = []
+        for row in session.query(cls.id).filter(cls.exam_id == exam_id):
+            sheet_ids.append(row.id)
+
+        return sheet_ids
+
+    @classmethod
     def is_printed(cls, exam_id):
         return session.query(cls).filter(cls.exam_id == exam_id).first() is not None
 

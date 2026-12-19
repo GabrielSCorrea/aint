@@ -10,7 +10,7 @@ MENU = {
         "Dashboard": "/options/dashboard",  # AD_6
     },
     "invigilator": {
-        "Associate Student with Sheet": "/options/associate-sheet",  # EI_1
+        "Associate Student with Sheet": "/attendances",  # EI_1
     },
     "professor": {
         "Assigned Resolutions": "/corrections",  # PR_1

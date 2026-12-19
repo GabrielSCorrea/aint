@@ -1,0 +1,147 @@
+{% extends 'layout.html' %}
+
+{% block content %}
+<h3>Associate Student with Sheet</h3>
+
+<p id="message" hidden></p>
+
+<div class="columns">
+  <form id="attendance-form">
+    <p>Exam:
+      <select id="exam" name="exam_id" required>
+        <option value="">Select an exam</option>
+      </select>
+    </p>
+    <p>Student:
+      <select id="student" name="student_id" required>
+        <option value="">Select a student</option>
+      </select>
+    </p>
+    <p>Photo of the sheet: <input type="file" id="photo" name="photo" accept="image/jpeg,image/png" required></p>
+    <p><input type="submit" id="save" value="Save"></p>
+  </form>
+
+  <div>
+    <h4>Registered students (<span id="registered-count">0</span>)</h4>
+    <ul id="registered"></ul>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
+<script>
+  function showMessage(type, text) {
+    $("#message").attr("class", type).text(text).prop("hidden", false);
+  }
+
+  function showError(xhr) {
+    if (xhr.status === 401) {
+      window.location.href = "/login";
+    } else if (xhr.responseJSON && xhr.responseJSON.error) {
+      showMessage("error", xhr.responseJSON.error);
+    } else {
+      showMessage("error", "the service is not available, try again later");
+    }
+  }
+
+  function loadExams() {
+    $.ajax({
+      url: "/api/exams",
+      type: "GET",
+      success: function (exams) {
+        for (const exam of exams) {
+          $("#exam").append($("<option>").val(exam.id).text(exam.course + " - " + exam.date));
+        }
+      },
+      error: showError,
+    });
+  }
+
+  // students without a sheet go to the dropdown, the others go to the list
+  function showStudents(examId, students) {
+    for (const student of students) {
+      if (student.sheet_id === null) {
+        $("#student").append($("<option>").val(student.id).text(student.name));
+      } else {
+        const removeButton = $("<button type='button' class='remove'>").text("Remove");
+        removeButton.on("click", function () {
+          removeAttendance(examId, student);
+        });
+        $("#registered").append(
+          $("<li>").text(student.name + " → sheet " + student.sheet_id + " ").append(removeButton)
+        );
+      }
+    }
+    $("#registered-count").text($("#registered li").length);
+  }
+
+  function loadStudents() {
+    const examId = $("#exam").val();
+
+    function clearStudents() {
+      $("#student option").slice(1).remove();
+      $("#registered").empty();
+      $("#registered-count").text(0);
+    }
+
+    clearStudents();
+    if (!examId) {
+      return;
+    }
+
+    $.ajax({
+      url: "/api/exams/" + examId + "/students",
+      type: "GET",
+      success: function (students) {
+        // ignores the answer if another exam was selected in the meantime
+        if ($("#exam").val() === examId) {
+          clearStudents();
+          showStudents(examId, students);
+        }
+      },
+      error: showError,
+    });
+  }
+
+  function saveAttendance(event) {
+    event.preventDefault();
+    $("#save").prop("disabled", true);
+
+    $.ajax({
+      url: "/api/attendances",
+      type: "POST",
+      data: new FormData(this),
+      // the photo is sent as a file, not as text
+      processData: false,
+      contentType: false,
+      success: function (attendance) {
+        showMessage("success", attendance.name + " → sheet " + attendance.sheet_id + " saved");
+        loadStudents();
+      },
+      error: showError,
+      complete: function () {
+        $("#photo").val("");
+        $("#save").prop("disabled", false);
+      },
+    });
+  }
+
+  function removeAttendance(examId, student) {
+    $.ajax({
+      url: "/api/attendances/" + examId + "/" + student.id,
+      type: "DELETE",
+      success: function () {
+        showMessage("success", student.name + " removed from sheet " + student.sheet_id);
+        loadStudents();
+      },
+      error: showError,
+    });
+  }
+
+  $("#exam").on("change", function () {
+    $("#message").prop("hidden", true);
+    loadStudents();
+  });
+  $("#attendance-form").on("submit", saveAttendance);
+  loadExams();
+</script>
+{% endblock %}

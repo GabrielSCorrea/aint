@@ -16,5 +16,5 @@ def register_urls(app):
             path,
             endpoint=path,
             view_func=role_required(role)(views.forward_to(service)),
-            methods=["GET", "POST"],
+            methods=["GET", "POST", "DELETE"],
         )

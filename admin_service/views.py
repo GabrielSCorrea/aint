@@ -41,7 +41,7 @@ def enroll_exam(exam_id):
         abort(404)
 
     try:
-        students = utils.get_students()
+        students = utils.get_users("student")
     except utils.ServiceUnavailable:
         return render_enroll_page(exam, {}, error="user service unavailable"), 503
 
@@ -133,3 +133,46 @@ def get_exams():
         )
 
     return jsonify(exams)
+
+
+def get_exam_students(exam_id):
+    exam = models.Exam.get(exam_id)
+    if exam is None:
+        return jsonify(error="exam not found"), 404
+
+    try:
+        names = utils.get_users("student")
+    except utils.ServiceUnavailable:
+        return jsonify(error="user service unavailable"), 503
+
+    students = []
+    for enrollment in exam.enrollments:
+        student_id = enrollment.student_id
+        if student_id in names:
+            students.append({"id": student_id, "name": names[student_id]})
+
+    return jsonify(students)
+
+
+def get_exam_sheets(exam_id):
+    if models.Exam.get(exam_id) is None:
+        return jsonify(error="exam not found"), 404
+
+    proxy = client.ServerProxy(PRINTING_API)
+    try:
+        return jsonify(proxy.get_sheet_ids(exam_id))
+    except (client.Error, OSError):
+        return jsonify(error="printing service unavailable"), 503
+
+
+def get_professors():
+    try:
+        names = utils.get_users("professor")
+    except utils.ServiceUnavailable:
+        return jsonify(error="user service unavailable"), 503
+
+    professors = []
+    for professor_id, name in names.items():
+        professors.append({"id": professor_id, "name": name})
+
+    return jsonify(professors)

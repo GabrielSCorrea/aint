@@ -12,3 +12,4 @@ def register_urls(app):
     handler = XMLRPCHandler("api")
     handler.connect(app, "/api")
     handler.register(views.print_exam)
+    handler.register(views.get_sheet_ids)

@@ -1,4 +1,9 @@
-from settings import ADMIN_SERVICE, CORRECTION_SERVICE, PRINTING_SERVICE
+from settings import (
+    ADMIN_SERVICE,
+    CORRECTION_SERVICE,
+    PRESENCE_SERVICE,
+    PRINTING_SERVICE,
+)
 
 # the requests forwarded by the proxy: path, service that answers it and role that can use it
 # the paths are the same in the proxy and in the service, so the links of the pages work in both
@@ -18,4 +23,14 @@ ROUTES = [
     ("/corrections/<int:correction_id>", CORRECTION_SERVICE, "professor"),
     ("/corrections/<int:correction_id>/image", CORRECTION_SERVICE, "professor"),
     ("/enrollments", ADMIN_SERVICE, "student"),
+    ("/attendances", PRESENCE_SERVICE, "invigilator"),
+    # used by the page above with AJAX
+    ("/api/exams", PRESENCE_SERVICE, "invigilator"),
+    ("/api/exams/<int:exam_id>/students", PRESENCE_SERVICE, "invigilator"),
+    ("/api/attendances", PRESENCE_SERVICE, "invigilator"),
+    (
+        "/api/attendances/<int:exam_id>/<int:student_id>",
+        PRESENCE_SERVICE,
+        "invigilator",
+    ),
 ]
