@@ -1,11 +1,11 @@
 from io import BytesIO
-from xmlrpc.client import Fault
+from xmlrpc.client import Binary, Fault
 
 from flask import abort, redirect, render_template, send_file
 
 import models
 import utils
-from settings import ALREADY_PRINTED_FAULT, INVALID_DATA_FAULT
+from settings import ALREADY_PRINTED_FAULT, INVALID_DATA_FAULT, NOT_PRINTED_FAULT
 
 
 def index():
@@ -16,15 +16,19 @@ def list_exams():
     return render_template("list_exams.html", exams=models.ResolutionSheet.exams())
 
 
-def download_exam_pdf(exam_id):
-    sheets = models.ResolutionSheet.for_exam(exam_id)
-    if not sheets:
-        abort(404)
-
+# returns None if the exam was not printed
+def make_exam_pdf(exam_id):
     pdfs = []
-    for sheet in sheets:
+    for sheet in models.ResolutionSheet.for_exam(exam_id):
         pdfs.append(sheet.pdf)
-    pdf = utils.merge_pdfs(pdfs)
+
+    return utils.merge_pdfs(pdfs) if pdfs else None
+
+
+def download_exam_pdf(exam_id):
+    pdf = make_exam_pdf(exam_id)
+    if pdf is None:
+        abort(404)
 
     return send_file(
         BytesIO(pdf),
@@ -48,3 +52,11 @@ def print_exam(exam_id, date, course, sheets_num):
 
 def get_sheet_ids(exam_id):
     return models.ResolutionSheet.ids_for_exam(exam_id)
+
+
+def get_exam_pdf(exam_id):
+    pdf = make_exam_pdf(exam_id)
+    if pdf is None:
+        raise Fault(NOT_PRINTED_FAULT, f"exam {exam_id} was not printed")
+
+    return Binary(pdf)

@@ -3,22 +3,22 @@
 {% block content %}
 <h3>Enroll Students: {{exam.course}} ({{exam.date}})</h3>
 
-{% if new_names %}
-<p class="success">Enrolled {{new_names | length}} new student(s): {{new_names | join(", ")}}.</p>
+{% if new_ids %}
+<p class="success">
+  Enrolled {{new_ids | length}} new student(s):
+  {% for id in new_ids %}<span data-user-id="{{id}}"></span>{% if not loop.last %}, {% endif %}{% endfor %}
+</p>
 {% endif %}
 
 {% if error %}<p class="error">{{error}}</p>{% endif %}
 
-{% if students and not closed %}
+{% if not closed %}
 <form action="/exams/{{exam.id}}/enroll" method="post">
   <div class="columns">
     <p>
       Student:
       <select id="student-select">
         <option value="">Select a student</option>
-        {% for id, name in students.items() if id not in enrolled_ids %}
-        <option value="{{id}}">{{name}}</option>
-        {% endfor %}
       </select>
     </p>
     <div>
@@ -30,8 +30,16 @@
 </form>
 
 <script>
+  const enrolledIds = {{enrolled_ids | tojson}};
   const select = document.getElementById("student-select");
   const selectedList = document.getElementById("selected-students");
+
+  // the proxy adds the list of users, here with all the students
+  for (const student of users) {
+    if (!enrolledIds.includes(student.id)) {
+      select.add(new Option(student.name, student.id));
+    }
+  }
 
   // moves the selected student from the dropdown to the list
   select.onchange = function () {
@@ -64,14 +72,12 @@
     };
   };
 </script>
-{% elif not error %}
-<p>No students registered.</p>
 {% endif %}
 
 <h4>Enrolled students ({{enrolled_ids | length}})</h4>
 {% if enrolled_ids %}
 <ul>
-  {% for id in enrolled_ids %}<li>{{students.get(id, "unknown student (id %d)" % id)}}</li>{% endfor %}
+  {% for id in enrolled_ids %}<li data-user-id="{{id}}"></li>{% endfor %}
 </ul>
 {% else %}
 <p>No students enrolled.</p>

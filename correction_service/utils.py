@@ -3,6 +3,7 @@ import numpy as np
 import pymupdf
 import requests
 
+from request_log import internal_headers
 from settings import ADMIN_API, GRADES_API, QUESTIONS
 
 
@@ -12,7 +13,9 @@ class ServiceUnavailable(Exception):
 
 def call_admin(path):
     try:
-        response = requests.get(ADMIN_API + path, timeout=10)
+        response = requests.get(
+            ADMIN_API + path, headers=internal_headers(), timeout=10
+        )
         response.raise_for_status()
 
         return response.json()
@@ -34,15 +37,6 @@ def get_sheet_ids(exam_id):
     return call_admin(f"/exams/{exam_id}/sheets")
 
 
-# the name of every professor, by id
-def get_professors():
-    professors = {}
-    for professor in call_admin("/professors"):
-        professors[professor["id"]] = professor["name"]
-
-    return professors
-
-
 # the exams of the student, with the sheet that was used in each one
 def get_student_exams(student_id):
     return call_admin(f"/students/{student_id}/exams")
@@ -54,6 +48,7 @@ def send_grade(correction, grade):
         response = requests.put(
             f"{GRADES_API}/grades/{correction.sheet_id}/{correction.question_number}",
             json={"exam_id": correction.exam_pdf.exam_id, "grade": grade},
+            headers=internal_headers(),
             timeout=5,
         )
         response.raise_for_status()

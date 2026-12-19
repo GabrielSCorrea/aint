@@ -19,7 +19,11 @@ def register_urls(app):
         methods=["GET", "POST"],
     )
 
+    app.add_url_rule("/exams/<int:exam_id>/pdf", view_func=views.download_exam_pdf)
+
     app.add_url_rule("/enrollments", view_func=views.list_enrollments)
+
+    app.add_url_rule("/dashboard", view_func=views.dashboard)
 
     app.add_url_rule("/api/exams", view_func=views.get_exams)
     app.add_url_rule(
@@ -29,4 +33,3 @@ def register_urls(app):
     app.add_url_rule(
         "/api/students/<int:student_id>/exams", view_func=views.get_student_exams
     )
-    app.add_url_rule("/api/professors", view_func=views.get_professors)

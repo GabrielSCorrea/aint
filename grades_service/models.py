@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Float, Integer
+from sqlalchemy import Column, Float, Integer, func
 
 from settings import MAX_GRADE, QUESTIONS, Base, engine, session
 
@@ -39,6 +39,15 @@ class ExamGrade(Base):
             )
         )
         session.commit()
+
+    # the sheets with the number of questions already graded
+    @classmethod
+    def sheets(cls):
+        return (
+            session.query(cls.sheet_id, cls.exam_id, func.count(cls.question_number))
+            .group_by(cls.sheet_id, cls.exam_id)
+            .all()
+        )
 
     @classmethod
     def for_sheet(cls, sheet_id):

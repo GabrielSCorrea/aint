@@ -13,3 +13,6 @@ ADMIN_API = "http://localhost:5002/api"
 
 QUESTIONS = 4
 MAX_GRADE = 5
+
+SERVICE_NAME = "grades_service"
+LOG_API = "http://localhost:5008/api"

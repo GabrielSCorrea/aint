@@ -16,3 +16,6 @@ engine = create_engine(f"sqlite:///{DATABASE_FILE}", echo=False)
 
 Base = declarative_base()
 session = scoped_session(sessionmaker(bind=engine))
+
+SERVICE_NAME = "user_service"
+LOG_API = "http://localhost:5008/api"

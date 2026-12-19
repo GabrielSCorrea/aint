@@ -27,9 +27,6 @@
     <p>Professor:
       <select name="professor_id" id="professor">
         <option value="">Select a professor</option>
-        {% for id, name in professors.items() %}
-        <option value="{{id}}" {% if id == professor_id %}selected{% endif %}>{{name}}</option>
-        {% endfor %}
       </select>
     </p>
     <input type="submit" value="Assign">
@@ -44,6 +41,12 @@
   const professorSelect = document.getElementById("professor");
   const assignedProfessor = document.getElementById("assigned-professor");
   const professorFields = document.getElementById("professor-fields");
+
+  // the proxy adds the list of users, here with all the professors
+  for (const professor of users) {
+    professorSelect.add(new Option(professor.name, professor.id));
+  }
+  professorSelect.value = "{{professor_id or ''}}";
   const professorOptions = Array.from(professorSelect.options);
 
   function updatePage() {
@@ -51,7 +54,7 @@
 
     // if the question already has a professor, shows the name instead of the dropdown
     const assigned = examAssignments.find((a) => a.question_number == questionSelect.value);
-    assignedProfessor.textContent = assigned ? "Professor assigned: " + assigned.professor_name : "";
+    assignedProfessor.textContent = assigned ? "Professor assigned: " + userName(assigned.professor_id) : "";
     assignedProfessor.hidden = !assigned;
     professorFields.hidden = Boolean(assigned);
 

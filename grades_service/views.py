@@ -53,3 +53,18 @@ def save_grade(sheet_id, question_number):
     return jsonify(
         sheet_id=sheet_id, question_number=question_number, exam_id=exam_id, grade=grade
     )
+
+
+# used by the dashboard of the admin service
+def get_sheets():
+    sheets = []
+    for sheet_id, exam_id, graded in models.ExamGrade.sheets():
+        sheets.append(
+            {
+                "sheet_id": sheet_id,
+                "exam_id": exam_id,
+                "corrected": graded == QUESTIONS,
+            }
+        )
+
+    return jsonify(sheets)

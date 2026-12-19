@@ -13,3 +13,4 @@ def register_urls(app):
     handler.connect(app, "/api")
     handler.register(views.print_exam)
     handler.register(views.get_sheet_ids)
+    handler.register(views.get_exam_pdf)

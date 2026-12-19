@@ -2,6 +2,7 @@ import cv2
 import numpy as np
 import requests
 
+from request_log import internal_headers
 from settings import ADMIN_API
 
 
@@ -12,7 +13,9 @@ class ServiceUnavailable(Exception):
 # returns None if the resource does not exist
 def call_admin(path):
     try:
-        response = requests.get(ADMIN_API + path, timeout=10)
+        response = requests.get(
+            ADMIN_API + path, headers=internal_headers(), timeout=10
+        )
         if response.status_code == 404:
             return None
         response.raise_for_status()
@@ -26,17 +29,9 @@ def get_exams():
     return call_admin("/exams")
 
 
-# the name of the students enrolled in the exam, by id
-def get_students(exam_id):
-    users = call_admin(f"/exams/{exam_id}/students")
-    if users is None:
-        return None
-
-    students = {}
-    for user in users:
-        students[user["id"]] = user["name"]
-
-    return students
+# the ids of the students enrolled in the exam
+def get_student_ids(exam_id):
+    return call_admin(f"/exams/{exam_id}/students")
 
 
 def get_sheet_ids(exam_id):

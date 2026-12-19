@@ -1,6 +1,6 @@
 # Ruff linter + formatter configuration: https://docs.astral.sh/ruff/configuration/
 
-src = ["user_service", "admin_service", "printing_service", "correction_service", "proxy_service", "presence_service", "grades_service"]
+src = ["user_service", "admin_service", "printing_service", "correction_service", "proxy_service", "presence_service", "grades_service", "log_service"]
 
 [lint]
 # E/W: pycodestyle, F: pyflakes, I: import sorting, B: common bug patterns

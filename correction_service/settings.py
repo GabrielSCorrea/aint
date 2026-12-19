@@ -14,3 +14,6 @@ GRADES_API = "http://localhost:5007/api"
 
 QUESTIONS = 4
 MAX_GRADE = 5
+
+SERVICE_NAME = "correction_service"
+LOG_API = "http://localhost:5008/api"

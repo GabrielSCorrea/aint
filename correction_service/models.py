@@ -6,6 +6,7 @@ from sqlalchemy import (
     Integer,
     LargeBinary,
     and_,
+    func,
 )
 from sqlalchemy.orm import deferred, relationship
 
@@ -169,6 +170,16 @@ class QuestionCorrection(Base):
             uploaded.append(row.sheet_id)
 
         return sorted(uploaded)
+
+    # the sheets with the number of pages that were uploaded
+    @classmethod
+    def sheets(cls):
+        return (
+            session.query(cls.sheet_id, ExamCorrectionPdf.exam_id, func.count(cls.id))
+            .join(cls.exam_pdf)
+            .group_by(cls.sheet_id, ExamCorrectionPdf.exam_id)
+            .all()
+        )
 
     @classmethod
     def for_sheet(cls, sheet_id):

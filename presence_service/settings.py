@@ -10,3 +10,6 @@ Base = declarative_base()
 session = scoped_session(sessionmaker(bind=engine))
 
 ADMIN_API = "http://localhost:5002/api"
+
+SERVICE_NAME = "presence_service"
+LOG_API = "http://localhost:5008/api"

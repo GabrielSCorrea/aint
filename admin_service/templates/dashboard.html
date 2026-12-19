@@ -1,0 +1,32 @@
+{% extends 'layout.html' %}
+
+{% block content %}
+<h3>Dashboard</h3>
+
+{% if error %}
+<p class="error">{{error}}</p>
+{% elif rows %}
+<table border="1">
+  <tr>
+    <th>Exam</th>
+    <th>Enrolled students</th>
+    <th>Attended</th>
+    <th>Complete PDFs</th>
+    <th>PDFs with missing pages</th>
+    <th>Corrected exams</th>
+  </tr>
+  {% for r in rows %}
+  <tr>
+    <td>{{r.exam.course}} - {{r.exam.date}}</td>
+    <td>{{r.enrolled}}</td>
+    <td>{{r.attended}}</td>
+    <td>{{r.complete}}</td>
+    <td>{{r.missing}}</td>
+    <td>{{r.corrected}}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<p>No exams scheduled.</p>
+{% endif %}
+{% endblock %}

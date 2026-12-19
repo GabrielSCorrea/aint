@@ -1,9 +1,9 @@
-from flask import abort, redirect, render_template, request, session
+from flask import redirect, render_template, request, session
 from flask_login import current_user, login_required, login_user, logout_user
 
 from auth import User
 from menu import MENU
-from settings import USER_API
+from settings import ADMIN_API, USER_API
 from utils import ServiceUnavailable, call_api, forward_request
 
 FORWARDED_HEADERS = ["Content-Type", "Content-Disposition", "Location"]
@@ -16,28 +16,32 @@ def index():
     )
 
 
-# each user can only open the options of their own role
-@login_required
-def select_option(option):
-    menu = MENU[current_user.role]
-    for title, path in menu.items():
-        if path == request.path:
-            return render_template(
-                "option.html", user=current_user, menu=menu, title=title
-            )
-
-    abort(403)
-
-
-def forward_to(service):
+def forward_to(service, users_role=None, users_field=None, show_exams=False):
     def view(**path_values):
-        return forward(service)
+        return forward(service, users_role, users_field, show_exams)
 
     return view
 
 
-def forward(service):
+def forward(service, users_role, users_field, show_exams):
     menu = MENU[current_user.role]
+    # read first, as it is not available after reading the form
+    request.get_data()
+
+    users = None
+    if users_role:
+        users = get_users(users_role)
+
+        unknown_id = find_unknown_id(users, users_field)
+        if unknown_id:
+            page = render_template(
+                "invalid_user.html",
+                user=current_user,
+                menu=menu,
+                role=users_role,
+                user_id=unknown_id,
+            )
+            return page, 400
 
     try:
         response = forward_request(service, request, current_user)
@@ -57,10 +61,52 @@ def forward(service):
         if main:
             content, _, _ = rest.rpartition("</main>")
             body = render_template(
-                "service_page.html", user=current_user, menu=menu, content=content
+                "service_page.html",
+                user=current_user,
+                menu=menu,
+                content=content,
+                users=users,
+                exams=get_exams() if show_exams else [],
             )
 
     return body, response.status_code, headers
+
+
+def get_users(role):
+    status, users = call_api(
+        "GET", f"{USER_API}/users?role={role}", user_id=current_user.id
+    )
+    if status != 200:
+        raise ServiceUnavailable()
+
+    return users
+
+
+# without the admin service the pages still work, but show the ids
+def get_exams():
+    try:
+        status, exams = call_api("GET", f"{ADMIN_API}/exams", user_id=current_user.id)
+    except ServiceUnavailable:
+        return []
+
+    return exams if status == 200 else []
+
+
+# returns the first id of the form that is not from one of the users
+def find_unknown_id(users, field):
+    if field is None:
+        return None
+
+    ids = []
+    for user in users:
+        ids.append(str(user["id"]))
+
+    for user_id in request.form.getlist(field):
+        # an empty field is verified by the service
+        if user_id and user_id not in ids:
+            return user_id
+
+    return None
 
 
 def login():

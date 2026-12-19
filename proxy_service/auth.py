@@ -27,7 +27,7 @@ def unauthorized():
 
 @login_manager.user_loader
 def load_user(user_id):
-    status, data = call_api("GET", f"{USER_API}/users/{user_id}")
+    status, data = call_api("GET", f"{USER_API}/users/{user_id}", user_id=user_id)
     if status != 200:
         return None
 

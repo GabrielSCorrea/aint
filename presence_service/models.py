@@ -22,6 +22,10 @@ class Attendance(Base):
         return session.get(cls, (exam_id, student_id))
 
     @classmethod
+    def all(cls):
+        return session.query(cls).order_by(cls.exam_id, cls.student_id).all()
+
+    @classmethod
     def for_exam(cls, exam_id):
         return session.query(cls).filter_by(exam_id=exam_id).all()
 

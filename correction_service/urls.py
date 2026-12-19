@@ -36,3 +36,5 @@ def register_urls(app):
         "/resolutions/<int:sheet_id>/<int:question_number>/image",
         view_func=views.resolution_image,
     )
+
+    app.add_url_rule("/api/sheets", view_func=views.get_sheets)

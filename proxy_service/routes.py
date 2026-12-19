@@ -3,7 +3,6 @@ from settings import (
     CORRECTION_SERVICE,
     GRADES_SERVICE,
     PRESENCE_SERVICE,
-    PRINTING_SERVICE,
 )
 
 # the requests forwarded by the proxy: path, service that answers it and role that can use it
@@ -13,7 +12,8 @@ ROUTES = [
     ("/exams/create", ADMIN_SERVICE, "administrator"),
     ("/exams/<int:exam_id>/enroll", ADMIN_SERVICE, "administrator"),
     ("/exams/<int:exam_id>/print", ADMIN_SERVICE, "administrator"),
-    ("/exams/<int:exam_id>/pdf", PRINTING_SERVICE, "administrator"),
+    ("/exams/<int:exam_id>/pdf", ADMIN_SERVICE, "administrator"),
+    ("/dashboard", ADMIN_SERVICE, "administrator"),
     ("/assignments", CORRECTION_SERVICE, "administrator"),
     ("/assignments/create", CORRECTION_SERVICE, "administrator"),
     ("/scans", CORRECTION_SERVICE, "administrator"),
@@ -44,4 +44,20 @@ ROUTES = [
         PRESENCE_SERVICE,
         "invigilator",
     ),
+]
+
+# the pages that show names: role of the users that the proxy gets from the user service
+# and field of the form with their ids, that are verified before forwarding the request
+PAGES_WITH_USERS = {
+    "/exams/<int:exam_id>/enroll": ("student", "student_ids"),
+    "/assignments": ("professor", None),
+    "/assignments/create": ("professor", "professor_id"),
+    "/attendances": ("student", None),
+}
+
+# the pages that show the name of exams, that the proxy gets from the admin service
+PAGES_WITH_EXAMS = [
+    "/corrections",
+    "/corrections/done",
+    "/corrections/<int:correction_id>",
 ]

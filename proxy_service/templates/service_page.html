@@ -1,3 +1,39 @@
 {% extends 'layout.html' %}
 
-{% block content %}{{content | safe}}{% endblock %}
+{% block content %}
+{% if users is not none %}
+<script>
+  // the services only know the ids, the names come from the user service
+  const users = {{users | tojson}};
+
+  function userName(id) {
+    const user = users.find((user) => user.id == id);
+    return user ? user.name : "unknown user (id " + id + ")";
+  }
+</script>
+{% endif %}
+
+{{content | safe}}
+
+{% if users is not none %}
+<script>
+  for (const element of document.querySelectorAll("[data-user-id]")) {
+    element.textContent = userName(element.dataset.userId);
+  }
+</script>
+{% endif %}
+
+{% if exams %}
+<script>
+  // the exams come from the admin service
+  const exams = {{exams | tojson}};
+
+  for (const element of document.querySelectorAll("[data-exam-id]")) {
+    const exam = exams.find((exam) => exam.id == element.dataset.examId);
+    if (exam) {
+      element.textContent = exam.course + " - " + exam.date;
+    }
+  }
+</script>
+{% endif %}
+{% endblock %}

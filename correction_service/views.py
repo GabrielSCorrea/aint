@@ -1,6 +1,6 @@
 from io import BytesIO
 
-from flask import abort, redirect, render_template, request, send_file
+from flask import abort, jsonify, redirect, render_template, request, send_file
 
 import models
 import utils
@@ -11,32 +11,20 @@ def index():
     return redirect("/corrections")
 
 
+# the professors are only identified by the id, the proxy verifies the ids and shows the names
 def list_assignments():
-    try:
-        exams = utils.get_exams()
-        professors = utils.get_professors()
-    except utils.ServiceUnavailable:
-        error = "could not get the exams and the professors"
-        return render_template("list_assignments.html", error=error), 503
-
     return render_template(
         "list_assignments.html",
         assignments=models.ProfessorAssignment.all(),
-        exams=exams,
-        professors=professors,
+        exams=utils.get_exams(),
     )
 
 
 def assign_professor():
-    try:
-        exams = utils.get_exams()
-        professors = utils.get_professors()
-    except utils.ServiceUnavailable:
-        error = "could not get the exams and the professors"
-        return render_assign_page({}, {}, error=error), 503
+    exams = utils.get_exams()
 
     if request.method == "GET":
-        return render_assign_page(exams, professors)
+        return render_assign_page(exams)
     else:
         exam_id = request.form.get("exam_id", type=int)
         question_number = request.form.get("question_number", type=int)
@@ -44,7 +32,7 @@ def assign_professor():
 
         if exam_id not in exams:
             error = "select an exam"
-        elif professor_id not in professors:
+        elif professor_id is None:
             error = "select a professor"
         else:
             error = models.ProfessorAssignment.validate(
@@ -54,7 +42,6 @@ def assign_professor():
         if error:
             return render_assign_page(
                 exams,
-                professors,
                 error=error,
                 exam_id=exam_id,
                 question_number=question_number,
@@ -66,7 +53,7 @@ def assign_professor():
         return redirect("/assignments")
 
 
-def render_assign_page(exams, professors, **values):
+def render_assign_page(exams, **values):
     # used by the page to show who is already assigned in the selected exam
     assignments = []
     for assignment in models.ProfessorAssignment.all():
@@ -75,14 +62,12 @@ def render_assign_page(exams, professors, **values):
                 "exam_id": assignment.exam_id,
                 "question_number": assignment.question_number,
                 "professor_id": assignment.professor_id,
-                "professor_name": professors.get(assignment.professor_id, "unknown"),
             }
         )
 
     return render_template(
         "assign_professor.html",
         exams=exams,
-        professors=professors,
         assignments=assignments,
         questions=QUESTIONS,
         **values,
@@ -338,6 +323,17 @@ def resolution_pdf(sheet_id):
         mimetype="application/pdf",
         download_name=f"exam-{sheet_id}.pdf",
     )
+
+
+# used by the dashboard of the admin service
+def get_sheets():
+    sheets = []
+    for sheet_id, exam_id, pages in models.QuestionCorrection.sheets():
+        sheets.append(
+            {"sheet_id": sheet_id, "exam_id": exam_id, "complete": pages == QUESTIONS}
+        )
+
+    return jsonify(sheets)
 
 
 def service_unavailable(error):

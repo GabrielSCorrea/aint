@@ -3,16 +3,14 @@
 {% block content %}
 <h3>Professor Assignments</h3>
 
-{% if error %}
-<p class="error">{{error}}</p>
-{% elif assignments %}
+{% if assignments %}
 <table border="1">
   <tr><th>Exam</th><th>Question</th><th>Professor</th></tr>
   {% for a in assignments %}
   <tr>
     <td>{{exams.get(a.exam_id, "unknown exam (id %d)" % a.exam_id)}}</td>
     <td>{{a.question_number}}</td>
-    <td>{{professors.get(a.professor_id, "unknown professor (id %d)" % a.professor_id)}}</td>
+    <td data-user-id="{{a.professor_id}}"></td>
   </tr>
   {% endfor %}
 </table>

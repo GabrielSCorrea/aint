@@ -19,6 +19,14 @@ class Exam(Base):
     def __repr__(self):
         return f"<Exam(id={self.id}, date='{self.date}', course='{self.course}')>"
 
+    @property
+    def student_ids(self):
+        student_ids = []
+        for enrollment in self.enrollments:
+            student_ids.append(enrollment.student_id)
+
+        return student_ids
+
     @classmethod
     def validate(cls, date, course):
         if not date:

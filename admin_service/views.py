@@ -1,10 +1,11 @@
+from io import BytesIO
 from xmlrpc import client
 
-from flask import abort, jsonify, redirect, render_template, request
+from flask import abort, jsonify, redirect, render_template, request, send_file
 
 import models
 import utils
-from settings import ALREADY_PRINTED_FAULT, PRINTING_API
+from settings import ALREADY_PRINTED_FAULT
 
 
 def index():
@@ -34,6 +35,7 @@ def schedule_exam():
         return redirect("/exams")
 
 
+# the students are only identified by the id, the proxy verifies the ids and shows the names
 def enroll_exam(exam_id):
     exam = models.Exam.get(exam_id)
 
@@ -41,52 +43,32 @@ def enroll_exam(exam_id):
         abort(404)
 
     try:
-        students = utils.get_users("student")
-    except utils.ServiceUnavailable:
-        return render_enroll_page(exam, {}, error="user service unavailable"), 503
-
-    try:
         printed = bool(utils.get_sheet_ids(exam.id))
     except utils.ServiceUnavailable:
         error = "printing service unavailable"
-        return render_enroll_page(exam, students, closed=True, error=error), 503
+        return render_enroll_page(exam, closed=True, error=error), 503
 
     # each enrolled student needs a sheet, so the enrollment closes when they are printed
     if printed:
         error = "the sheets were already printed, no more students can be enrolled"
-        return render_enroll_page(exam, students, closed=True, error=error)
+        return render_enroll_page(exam, closed=True, error=error)
 
     if request.method == "GET":
-        return render_enroll_page(exam, students)
+        return render_enroll_page(exam)
     else:
         student_ids = request.form.getlist("student_ids", type=int)
 
         if not student_ids:
-            return render_enroll_page(exam, students, error="no students selected")
+            return render_enroll_page(exam, error="no students selected")
 
-        for student_id in student_ids:
-            if student_id not in students:
-                error = f"there is no student with id {student_id}"
-                return render_enroll_page(exam, students, error=error)
+        new_ids = models.Enrollment.bulk_create(exam.id, student_ids)
 
-        new_names = []
-        for student_id in models.Enrollment.bulk_create(exam.id, student_ids):
-            new_names.append(students[student_id])
-
-        return render_enroll_page(exam, students, new_names=new_names)
+        return render_enroll_page(exam, new_ids=new_ids)
 
 
-def render_enroll_page(exam, students, **values):
-    enrolled_ids = []
-    for enrollment in exam.enrollments:
-        enrolled_ids.append(enrollment.student_id)
-
+def render_enroll_page(exam, **values):
     return render_template(
-        "enroll_exam.html",
-        exam=exam,
-        students=students,
-        enrolled_ids=enrolled_ids,
-        **values,
+        "enroll_exam.html", exam=exam, enrolled_ids=exam.student_ids, **values
     )
 
 
@@ -103,9 +85,8 @@ def order_printing(exam_id):
             "order_printing.html", exam=exam, error="no students enrolled"
         )
 
-    # the proxy forwards this path to the printing service
     pdf_url = f"/exams/{exam.id}/pdf"
-    proxy = client.ServerProxy(PRINTING_API)
+    proxy = utils.get_printing_proxy()
     try:
         sheet_ids = proxy.print_exam(
             exam.id, exam.date.isoformat(), exam.course, len(exam.enrollments)
@@ -127,6 +108,24 @@ def order_printing(exam_id):
     return render_template("order_printing.html", exam=exam, error=error)
 
 
+# the PDF is in the printing service, that is only accessed by this service
+def download_exam_pdf(exam_id):
+    try:
+        pdf = utils.get_exam_pdf(exam_id)
+    except utils.ServiceUnavailable:
+        error = "could not get the PDF, try again later"
+        return render_template("unavailable.html", error=error), 503
+
+    if pdf is None:
+        abort(404)
+
+    return send_file(
+        BytesIO(pdf),
+        mimetype="application/pdf",
+        download_name=f"exam-{exam_id}.pdf",
+    )
+
+
 def list_enrollments():
     student_id = request.headers.get("X-User-Id", type=int)
 
@@ -134,6 +133,38 @@ def list_enrollments():
         "list_enrollments.html",
         enrollments=models.Enrollment.for_student(student_id),
     )
+
+
+def dashboard():
+    try:
+        attended, complete, corrected = utils.get_statistics()
+    except utils.ServiceUnavailable:
+        error = "could not get the statistics, try again later"
+        return render_template("dashboard.html", error=error), 503
+
+    rows = []
+    for exam in models.Exam.all():
+        attended_sheets = attended.get(exam.id, [])
+        complete_sheets = complete.get(exam.id, [])
+
+        # the sheets of the students that attended, but without all the pages scanned
+        missing = 0
+        for sheet_id in attended_sheets:
+            if sheet_id not in complete_sheets:
+                missing += 1
+
+        rows.append(
+            {
+                "exam": exam,
+                "enrolled": len(exam.enrollments),
+                "attended": len(attended_sheets),
+                "complete": len(complete_sheets),
+                "missing": missing,
+                "corrected": len(corrected.get(exam.id, [])),
+            }
+        )
+
+    return render_template("dashboard.html", rows=rows)
 
 
 def get_exams():
@@ -146,23 +177,13 @@ def get_exams():
     return jsonify(exams)
 
 
+# the ids of the enrolled students
 def get_exam_students(exam_id):
     exam = models.Exam.get(exam_id)
     if exam is None:
         return jsonify(error="exam not found"), 404
 
-    try:
-        names = utils.get_users("student")
-    except utils.ServiceUnavailable:
-        return jsonify(error="user service unavailable"), 503
-
-    students = []
-    for enrollment in exam.enrollments:
-        student_id = enrollment.student_id
-        if student_id in names:
-            students.append({"id": student_id, "name": names[student_id]})
-
-    return jsonify(students)
+    return jsonify(exam.student_ids)
 
 
 def get_exam_sheets(exam_id):
@@ -173,19 +194,6 @@ def get_exam_sheets(exam_id):
         return jsonify(utils.get_sheet_ids(exam_id))
     except utils.ServiceUnavailable:
         return jsonify(error="printing service unavailable"), 503
-
-
-def get_professors():
-    try:
-        names = utils.get_users("professor")
-    except utils.ServiceUnavailable:
-        return jsonify(error="user service unavailable"), 503
-
-    professors = []
-    for professor_id, name in names.items():
-        professors.append({"id": professor_id, "name": name})
-
-    return jsonify(professors)
 
 
 # the exams where the student is enrolled, with the sheet that was used in each one
