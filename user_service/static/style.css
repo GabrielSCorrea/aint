@@ -55,6 +55,17 @@ header a:hover {
   text-decoration: none;
 }
 
+header input[type="submit"] {
+  padding: 6px 0 10px;
+  background: none;
+  color: #c9d6e6;
+}
+
+header input[type="submit"]:hover {
+  background: none;
+  color: #ffffff;
+}
+
 main {
   box-sizing: border-box;
   width: calc(100% - 32px);

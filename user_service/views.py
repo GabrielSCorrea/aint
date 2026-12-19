@@ -1,17 +1,48 @@
 from flask import jsonify, redirect, render_template, request
+from flask_login import login_required, login_user, logout_user
 
 import models
 import utils
 
 
+def login():
+    if request.method == "GET":
+        return render_template("login.html")
+
+    name = request.form["name"].strip()
+    password = request.form["password"]
+
+    user = models.User.authenticate(name, password)
+
+    if not user:
+        error = "invalid name or password"
+    elif not user.is_superuser:
+        error = "only super users can log in here"
+    else:
+        login_user(user)
+
+        return redirect("/users")
+
+    return render_template("login.html", error=error, name=name)
+
+
+def logout():
+    logout_user()
+
+    return redirect("/login")
+
+
+@login_required
 def index():
     return redirect("/users")
 
 
+@login_required
 def list_users():
     return render_template("list_users.html", users=models.User.all())
 
 
+@login_required
 def add_user():
     if request.method == "GET":
         return render_template("add_user.html", roles=models.ROLES)
@@ -32,6 +63,7 @@ def add_user():
         return redirect("/users")
 
 
+@login_required
 def bulk_add_users():
     if request.method == "GET":
         return render_template("bulk_add_users.html", roles=models.ROLES)
@@ -59,7 +91,7 @@ def user_json(user):
     return {"id": user.id, "name": user.name, "role": user.role_name}
 
 
-def login():
+def api_login():
     data = request.get_json(silent=True) or {}
     name = str(data.get("name", "")).strip()
     password = str(data.get("password", ""))
@@ -69,7 +101,8 @@ def login():
 
     user = models.User.authenticate(name, password)
 
-    if not user:
+    # super users only log in here, so for the other services they do not exist
+    if not user or user.is_superuser:
         return jsonify(error="invalid name or password"), 401
 
     return jsonify(user_json(user))

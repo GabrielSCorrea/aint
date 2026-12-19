@@ -1,14 +1,29 @@
-from flask import redirect, render_template, request, session
+from flask import abort, redirect, render_template, request, session
 from flask_login import current_user, login_required, login_user, logout_user
 
 from auth import User
+from menu import MENU
 from settings import USER_API
 from utils import ServiceUnavailable, call_api
 
 
 @login_required
 def index():
-    return render_template("logged.html", user=current_user)
+    return render_template(
+        "logged.html", user=current_user, menu=MENU[current_user.role]
+    )
+
+
+# each user can only open the options of their own role
+@login_required
+def select_option(option):
+    menu = MENU[current_user.role]
+    if option not in menu:
+        abort(403)
+
+    return render_template(
+        "option.html", user=current_user, menu=menu, title=menu[option]
+    )
 
 
 def login():

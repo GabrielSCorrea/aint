@@ -1,0 +1,13 @@
+<div>
+  <h1>Exam System</h1>
+  <ul>
+    {% for option, title in menu.items() %}
+    <li><a href="/options/{{option}}">{{title}}</a></li>
+    {% endfor %}
+    <li>
+      <form action="/logout" method="post">
+        <input type="submit" value="Log out ({{user.name}})">
+      </form>
+    </li>
+  </ul>
+</div>

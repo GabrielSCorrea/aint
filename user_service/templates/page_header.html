@@ -1,8 +1,15 @@
 <div>
   <h1>User Service</h1>
   <ul>
+    {% if current_user.is_authenticated %}
     <li><a href="/users">List Users</a></li>
     <li><a href="/users/create">Add User</a></li>
     <li><a href="/users/bulk">Bulk Add Users</a></li>
+    <li>
+      <form action="/logout" method="post">
+        <input type="submit" value="Log out ({{current_user.name}})">
+      </form>
+    </li>
+    {% endif %}
   </ul>
 </div>

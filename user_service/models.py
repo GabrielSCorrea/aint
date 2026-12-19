@@ -1,6 +1,7 @@
 from enum import IntEnum
 
 from flask_bcrypt import Bcrypt
+from flask_login import UserMixin
 from sqlalchemy import Column, Integer, String
 
 from settings import Base, engine, session
@@ -13,14 +14,17 @@ class Role(IntEnum):
     PROFESSOR = 1
     STUDENT = 2
     INVIGILATOR = 3
+    SUPERUSER = 4
 
 
+# the roles that can be given to a new user
 ROLES = []
 for role in Role:
-    ROLES.append(role.name.lower())
+    if role != Role.SUPERUSER:
+        ROLES.append(role.name.lower())
 
 
-class User(Base):
+class User(UserMixin, Base):
     __tablename__ = "users"
     id = Column(Integer, primary_key=True)
     name = Column(String, nullable=False)
@@ -34,6 +38,10 @@ class User(Base):
     def role_name(self):
         return Role(self.role).name.lower()
 
+    @property
+    def is_superuser(self):
+        return self.role == Role.SUPERUSER
+
     def check_password(self, password):
         return bcrypt.check_password_hash(self.password, password)
 
@@ -41,14 +49,16 @@ class User(Base):
     def hash_password(password):
         return bcrypt.generate_password_hash(password).decode("utf-8")
 
-    @staticmethod
-    def validate(name, password, role):
+    @classmethod
+    def validate(cls, name, password, role):
         if not name:
             return "name is empty"
         if not password:
             return "password is empty"
         if role not in ROLES:
             return f"invalid role '{role}' (must be one of: {', '.join(ROLES)})"
+        if cls.get_by_name(name):
+            return f"name '{name}' is already in use"
 
         return None
 
@@ -61,8 +71,12 @@ class User(Base):
         return session.get(cls, user_id)
 
     @classmethod
+    def get_by_name(cls, name):
+        return session.query(cls).filter_by(name=name).first()
+
+    @classmethod
     def authenticate(cls, name, password):
-        user = session.query(cls).filter_by(name=name).first()
+        user = cls.get_by_name(name)
         if user and user.check_password(password):
             return user
 
@@ -90,6 +104,16 @@ class User(Base):
                 )
             )
         session.commit()
+
+    @classmethod
+    def ensure_superuser(cls, name, password):
+        if session.query(cls).filter_by(role=Role.SUPERUSER).first():
+            return
+
+        if cls.get_by_name(name):
+            raise ValueError(f"cannot create the super user, name '{name}' is in use")
+
+        cls.create(name, password, Role.SUPERUSER.name)
 
 
 Base.metadata.create_all(engine)
