@@ -19,7 +19,7 @@ MENU = {
     },
     "student": {
         "Enrolled Exams": "/enrollments",  # ST_1
-        "Final Grades": "/options/final-grades",  # ST_2
-        "Scans and Corrections": "/options/scans-and-corrections",  # ST_3
+        "Final Grades": "/grades",  # ST_2
+        "Scans and Corrections": "/resolutions",  # ST_3
     },
 }

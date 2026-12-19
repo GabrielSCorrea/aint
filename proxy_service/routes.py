@@ -1,6 +1,7 @@
 from settings import (
     ADMIN_SERVICE,
     CORRECTION_SERVICE,
+    GRADES_SERVICE,
     PRESENCE_SERVICE,
     PRINTING_SERVICE,
 )
@@ -23,6 +24,15 @@ ROUTES = [
     ("/corrections/<int:correction_id>", CORRECTION_SERVICE, "professor"),
     ("/corrections/<int:correction_id>/image", CORRECTION_SERVICE, "professor"),
     ("/enrollments", ADMIN_SERVICE, "student"),
+    ("/grades", GRADES_SERVICE, "student"),
+    ("/resolutions", CORRECTION_SERVICE, "student"),
+    ("/resolutions/<int:sheet_id>", CORRECTION_SERVICE, "student"),
+    ("/resolutions/<int:sheet_id>/pdf", CORRECTION_SERVICE, "student"),
+    (
+        "/resolutions/<int:sheet_id>/<int:question_number>/image",
+        CORRECTION_SERVICE,
+        "student",
+    ),
     ("/attendances", PRESENCE_SERVICE, "invigilator"),
     # used by the page above with AJAX
     ("/api/exams", PRESENCE_SERVICE, "invigilator"),

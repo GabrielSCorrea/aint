@@ -1,22 +1,20 @@
 {% extends 'layout.html' %}
 
 {% block content %}
-<h3>Exam Resolutions</h3>
+<h3>Scans and Corrections</h3>
 
-{% if sheets %}
+{% if resolutions %}
 <table border="1">
-  <tr><th>Sheet Id</th><th>Exam Id</th><th>Corrected</th><th>Grade</th><th></th></tr>
-  {% for sheet_id, exam_id, corrected, total in sheets %}
+  <tr><th>Course</th><th>Date</th><th></th></tr>
+  {% for r in resolutions %}
   <tr>
-    <td>{{sheet_id}}</td>
-    <td>{{exam_id}}</td>
-    <td>{{corrected}}/{{questions}}</td>
-    <td>{% if corrected == questions %}{{total}}{% else %}-{% endif %}</td>
-    <td><a href="/resolutions/{{sheet_id}}">View</a></td>
+    <td>{{r.course}}</td>
+    <td>{{r.date}}</td>
+    <td>{% if r.corrected %}<a href="/resolutions/{{r.sheet_id}}">View</a>{% else %}not corrected yet{% endif %}</td>
   </tr>
   {% endfor %}
 </table>
 {% else %}
-<p>No resolutions uploaded.</p>
+<p>You have no delivered exams.</p>
 {% endif %}
 {% endblock %}

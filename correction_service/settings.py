@@ -10,6 +10,7 @@ Base = declarative_base()
 session = scoped_session(sessionmaker(bind=engine))
 
 ADMIN_API = "http://localhost:5002/api"
+GRADES_API = "http://localhost:5007/api"
 
 QUESTIONS = 4
 MAX_GRADE = 5

@@ -26,6 +26,10 @@ class Attendance(Base):
         return session.query(cls).filter_by(exam_id=exam_id).all()
 
     @classmethod
+    def for_student(cls, student_id):
+        return session.query(cls).filter_by(student_id=student_id).all()
+
+    @classmethod
     def for_sheet(cls, sheet_id):
         return session.query(cls).filter_by(sheet_id=sheet_id).first()
 

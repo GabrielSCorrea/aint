@@ -1,0 +1,35 @@
+{% extends 'layout.html' %}
+
+{% block content %}
+<h3>Final Grades</h3>
+
+{% if error %}
+<p class="error">{{error}}</p>
+{% elif exams %}
+<table border="1">
+  <tr><th>Course</th><th>Date</th><th>Final Grade</th><th></th></tr>
+  {% for e in exams %}
+  <tr>
+    <td>{{e.course}}</td>
+    <td>{{e.date}}</td>
+    {% if e.sheet_id is none %}
+    <td>no exam delivered</td>
+    <td></td>
+    {% elif e.corrected < questions %}
+    <td>not corrected yet</td>
+    <td></td>
+    {% else %}
+    <td>{{"%g" | format(e.total | round(2))}} / {{max_total}}</td>
+    <td>
+      <form action="/resolutions/{{e.sheet_id}}" method="get">
+        <input type="submit" value="View exam">
+      </form>
+    </td>
+    {% endif %}
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<p>You are not enrolled in any exam.</p>
+{% endif %}
+{% endblock %}

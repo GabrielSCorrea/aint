@@ -28,3 +28,8 @@ def register_urls(app):
 
     app.add_url_rule("/resolutions", view_func=views.list_resolutions)
     app.add_url_rule("/resolutions/<int:sheet_id>", view_func=views.show_resolution)
+    app.add_url_rule("/resolutions/<int:sheet_id>/pdf", view_func=views.resolution_pdf)
+    app.add_url_rule(
+        "/resolutions/<int:sheet_id>/<int:question_number>/image",
+        view_func=views.resolution_image,
+    )

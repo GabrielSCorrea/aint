@@ -3,7 +3,7 @@ import numpy as np
 import pymupdf
 import requests
 
-from settings import ADMIN_API, QUESTIONS
+from settings import ADMIN_API, GRADES_API, QUESTIONS
 
 
 class ServiceUnavailable(Exception):
@@ -29,6 +29,11 @@ def get_exams():
     return exams
 
 
+# the sheets printed for the exam, that admin gets from the printing service
+def get_sheet_ids(exam_id):
+    return call_admin(f"/exams/{exam_id}/sheets")
+
+
 # the name of every professor, by id
 def get_professors():
     professors = {}
@@ -38,11 +43,33 @@ def get_professors():
     return professors
 
 
-def parse_int(text):
+# the exams of the student, with the sheet that was used in each one
+def get_student_exams(student_id):
+    return call_admin(f"/students/{student_id}/exams")
+
+
+# saves the grade in the grades service
+def send_grade(correction, grade):
     try:
-        return int(text)
-    except ValueError:
-        return None
+        response = requests.put(
+            f"{GRADES_API}/grades/{correction.sheet_id}/{correction.question_number}",
+            json={"exam_id": correction.exam_pdf.exam_id, "grade": grade},
+            timeout=5,
+        )
+        response.raise_for_status()
+    except requests.RequestException as err:
+        raise ServiceUnavailable() from err
+
+
+def make_resolution_pdf(images):
+    document = pymupdf.open()
+    for image in images:
+        pixmap = pymupdf.Pixmap(image)
+        # the images have twice the size of the page
+        page = document.new_page(width=pixmap.width / 2, height=pixmap.height / 2)
+        page.insert_image(page.rect, stream=image)
+
+    return document.tobytes(garbage=3, deflate=True)
 
 
 def parse_grade(text):

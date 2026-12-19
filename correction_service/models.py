@@ -6,7 +6,6 @@ from sqlalchemy import (
     Integer,
     LargeBinary,
     and_,
-    func,
 )
 from sqlalchemy.orm import deferred, relationship
 
@@ -80,13 +79,6 @@ class ExamCorrectionPdf(Base):
 
     def __repr__(self):
         return f"<ExamCorrectionPdf(id={self.id}, exam_id={self.exam_id})>"
-
-    @staticmethod
-    def validate(exam_id):
-        if exam_id is None or exam_id < 1:
-            return "invalid exam id"
-
-        return None
 
     @classmethod
     def all(cls):
@@ -167,21 +159,6 @@ class QuestionCorrection(Base):
             uploaded.append(row.sheet_id)
 
         return sorted(uploaded)
-
-    @classmethod
-    def sheets(cls):
-        return (
-            session.query(
-                cls.sheet_id,
-                ExamCorrectionPdf.exam_id,
-                func.count(cls.grade),
-                func.sum(cls.grade),
-            )
-            .join(cls.exam_pdf)
-            .group_by(cls.sheet_id, ExamCorrectionPdf.exam_id)
-            .order_by(cls.sheet_id)
-            .all()
-        )
 
     @classmethod
     def for_sheet(cls, sheet_id):

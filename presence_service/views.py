@@ -42,6 +42,14 @@ def get_students(exam_id):
     return jsonify(result)
 
 
+def get_student_sheets(student_id):
+    sheets = []
+    for attendance in models.Attendance.for_student(student_id):
+        sheets.append({"exam_id": attendance.exam_id, "sheet_id": attendance.sheet_id})
+
+    return jsonify(sheets)
+
+
 def create_attendance():
     exam_id = request.form.get("exam_id", type=int)
     student_id = request.form.get("student_id", type=int)

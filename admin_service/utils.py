@@ -1,23 +1,35 @@
 import requests
 
-from settings import USER_API
+from settings import PRESENCE_API, USER_API
 
 
 class ServiceUnavailable(Exception):
     pass
 
 
-# the name of every user with the role in the user service, by id
-def get_users(role):
+def call_api(url, params=None):
     try:
-        response = requests.get(f"{USER_API}/users", params={"role": role}, timeout=5)
+        response = requests.get(url, params=params, timeout=5)
         response.raise_for_status()
-        data = response.json()
+
+        return response.json()
     except requests.RequestException as err:
         raise ServiceUnavailable() from err
 
+
+# the sheet that the student used in each exam, by exam id
+def get_student_sheets(student_id):
+    sheets = {}
+    for sheet in call_api(f"{PRESENCE_API}/students/{student_id}/sheets"):
+        sheets[sheet["exam_id"]] = sheet["sheet_id"]
+
+    return sheets
+
+
+# the name of every user with the role in the user service, by id
+def get_users(role):
     users = {}
-    for user in data:
+    for user in call_api(f"{USER_API}/users", {"role": role}):
         users[user["id"]] = user["name"]
 
     return users

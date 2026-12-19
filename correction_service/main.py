@@ -2,8 +2,11 @@ from flask import Flask
 
 from settings import session
 from urls import register_urls
+from utils import ServiceUnavailable
+from views import service_unavailable
 
 app = Flask(__name__)
+app.register_error_handler(ServiceUnavailable, service_unavailable)
 register_urls(app)
 
 

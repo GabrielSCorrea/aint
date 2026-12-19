@@ -9,6 +9,10 @@ def register_urls(app):
 
     app.add_url_rule("/api/exams", view_func=views.get_exams)
     app.add_url_rule("/api/exams/<int:exam_id>/students", view_func=views.get_students)
+    # used by the admin service
+    app.add_url_rule(
+        "/api/students/<int:student_id>/sheets", view_func=views.get_student_sheets
+    )
     app.add_url_rule(
         "/api/attendances", view_func=views.create_attendance, methods=["POST"]
     )

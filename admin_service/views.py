@@ -176,3 +176,25 @@ def get_professors():
         professors.append({"id": professor_id, "name": name})
 
     return jsonify(professors)
+
+
+# the exams where the student is enrolled, with the sheet that was used in each one
+def get_student_exams(student_id):
+    try:
+        sheets = utils.get_student_sheets(student_id)
+    except utils.ServiceUnavailable:
+        return jsonify(error="presence service unavailable"), 503
+
+    exams = []
+    for enrollment in models.Enrollment.for_student(student_id):
+        exam = enrollment.exam
+        exams.append(
+            {
+                "id": exam.id,
+                "date": exam.date.isoformat(),
+                "course": exam.course,
+                "sheet_id": sheets.get(exam.id),
+            }
+        )
+
+    return jsonify(exams)
