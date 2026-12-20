@@ -1,15 +1,70 @@
+import uuid
+
 import cv2
 import numpy as np
 import pymupdf
+import requests
 
-from settings import QUESTIONS
+from request_log import internal_headers
+from settings import ADMIN_API, GRADES_API, QUESTIONS
 
 
-def parse_int(text):
+class ServiceUnavailable(Exception):
+    pass
+
+
+def call_admin(path):
     try:
-        return int(text)
-    except ValueError:
-        return None
+        response = requests.get(
+            ADMIN_API + path, headers=internal_headers(), timeout=10
+        )
+        response.raise_for_status()
+
+        return response.json()
+    except requests.RequestException as err:
+        raise ServiceUnavailable() from err
+
+
+def get_exams():
+    exams = {}
+    for exam in call_admin("/exams"):
+        exams[exam["id"]] = f"{exam['course']} - {exam['date']}"
+
+    return exams
+
+
+def get_sheet_ids(exam_id):
+    return call_admin(f"/exams/{exam_id}/sheets")
+
+
+def get_assigned_sheet_ids(exam_id):
+    return call_admin(f"/exams/{exam_id}/assigned-sheets")
+
+
+def get_student_exams(student_id):
+    return call_admin(f"/students/{student_id}/exams")
+
+
+def send_grade(correction, grade):
+    try:
+        response = requests.put(
+            f"{GRADES_API}/grades/{correction.sheet_id}/{correction.question_number}",
+            json={"exam_id": correction.exam_pdf.exam_id, "grade": grade},
+            headers=internal_headers(),
+            timeout=5,
+        )
+        response.raise_for_status()
+    except requests.RequestException as err:
+        raise ServiceUnavailable() from err
+
+
+def make_resolution_pdf(images):
+    document = pymupdf.open()
+    for image in images:
+        page = document.new_page()
+        page.insert_image(page.rect, stream=image)
+
+    return document.tobytes(deflate=True)
 
 
 def parse_grade(text):
@@ -40,7 +95,7 @@ def read_qr_code_values(page_documents: list[pymupdf.Document]) -> list[list[str
         page = page_document[0]
 
         pixmap = page.get_pixmap(
-            matrix=pymupdf.Matrix(2, 2),
+            matrix=pymupdf.Matrix(3, 3),
             colorspace=pymupdf.csRGB,
             alpha=False,
         )
@@ -71,7 +126,7 @@ def cover_qr_codes_with_gray_squares(
     for page_document in page_documents:
         page = page_document[0]
         pixmap = page.get_pixmap(
-            matrix=pymupdf.Matrix(2, 2),
+            matrix=pymupdf.Matrix(3, 3),
             colorspace=pymupdf.csRGB,
             alpha=False,
         )
@@ -107,6 +162,16 @@ def cover_qr_codes_with_gray_squares(
             )
 
 
+def parse_sheet_id(qr_code):
+    _, _, sheet_id = qr_code.partition("_")
+    try:
+        uuid.UUID(sheet_id)
+    except ValueError:
+        return None
+
+    return sheet_id
+
+
 def split_scan(pdf):
     try:
         document = pymupdf.open(stream=pdf, filetype="pdf")
@@ -127,8 +192,9 @@ def split_scan(pdf):
         sheet_ids = []
         for values in qr_values[first_sheet_page : first_sheet_page + QUESTIONS]:
             for value in values:
-                if value.isdigit() and int(value) not in sheet_ids:
-                    sheet_ids.append(int(value))
+                sheet_id = parse_sheet_id(value)
+                if sheet_id is not None and sheet_id not in sheet_ids:
+                    sheet_ids.append(sheet_id)
 
         if len(sheet_ids) != 1:
             raise ValueError(
@@ -138,7 +204,7 @@ def split_scan(pdf):
         sheet_id = sheet_ids.pop()
         if sheet_id in seen:
             raise ValueError(
-                f"pages {first_sheet_page + 1} - {first_sheet_page + QUESTIONS} sheet {sheet_id} appears twice"
+                f"pages {first_sheet_page + 1} - {first_sheet_page + QUESTIONS} are from a sheet that appears twice"
             )
 
         seen.append(sheet_id)

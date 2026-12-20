@@ -1,3 +1,5 @@
+import uuid
+
 from sqlalchemy import (
     Boolean,
     Column,
@@ -5,6 +7,7 @@ from sqlalchemy import (
     ForeignKey,
     Integer,
     LargeBinary,
+    String,
     and_,
     func,
 )
@@ -13,25 +16,40 @@ from sqlalchemy.orm import deferred, relationship
 from settings import MAX_GRADE, QUESTIONS, Base, engine, session
 
 
+def new_id():
+    return str(uuid.uuid4())
+
+
 class ProfessorAssignment(Base):
     __tablename__ = "professor_assignments"
-    exam_id = Column(Integer, primary_key=True)
+    exam_id = Column(String, primary_key=True)
     question_number = Column(Integer, primary_key=True)
-    professor_id = Column(Integer, nullable=False)
+    professor_id = Column(String, nullable=False)
 
     def __repr__(self):
         return f"<ProfessorAssignment(exam_id={self.exam_id}, question_number={self.question_number}, professor_id={self.professor_id})>"
 
-    @staticmethod
-    def validate(exam_id, question_number, professor_id):
-        if exam_id is None or exam_id < 1:
+    @classmethod
+    def validate(cls, exam_id, question_number, professor_id):
+        if not exam_id:
             return "invalid exam id"
 
         if question_number not in range(1, QUESTIONS + 1):
             return f"question number must be between 1 and {QUESTIONS}"
 
-        if professor_id is None or professor_id < 1:
+        if not professor_id:
             return "invalid professor id"
+
+        if cls.get(exam_id, question_number):
+            return f"question {question_number} already has a professor"
+
+        # each question of an exam is corrected by a different professor
+        if (
+            session.query(cls)
+            .filter_by(exam_id=exam_id, professor_id=professor_id)
+            .first()
+        ):
+            return "this professor already has another question of this exam"
 
         return None
 
@@ -57,33 +75,35 @@ class ProfessorAssignment(Base):
 
 class ExamCorrectionPdf(Base):
     __tablename__ = "exam_correction_pdfs"
-    id = Column(Integer, primary_key=True)
-    exam_id = Column(Integer, nullable=False)
+    id = Column(String, primary_key=True, default=new_id)
+    exam_id = Column(String, nullable=False)
     pdf = deferred(Column(LargeBinary, nullable=False))
 
     corrections = relationship(
         "QuestionCorrection",
         back_populates="exam_pdf",
-        order_by="QuestionCorrection.id",
+        order_by="QuestionCorrection.question_number",
+        cascade="all, delete-orphan",
     )
 
     def __repr__(self):
         return f"<ExamCorrectionPdf(id={self.id}, exam_id={self.exam_id})>"
 
-    @staticmethod
-    def validate(exam_id):
-        if exam_id is None or exam_id < 1:
-            return "invalid exam id"
-
-        return None
-
     @classmethod
     def all(cls):
-        return session.query(cls).order_by(cls.id).all()
+        return session.query(cls).order_by(cls.exam_id).all()
 
     @classmethod
     def get(cls, exam_pdf_id):
         return session.get(cls, exam_pdf_id)
+
+    @property
+    def is_graded(self):
+        return any(correction.evaluated for correction in self.corrections)
+
+    def delete(self):
+        session.delete(self)
+        session.commit()
 
     @classmethod
     def create(cls, exam_id, pdf, pages):
@@ -103,9 +123,9 @@ class ExamCorrectionPdf(Base):
 
 class QuestionCorrection(Base):
     __tablename__ = "question_corrections"
-    id = Column(Integer, primary_key=True)
-    exam_pdf_id = Column(Integer, ForeignKey("exam_correction_pdfs.id"), nullable=False)
-    sheet_id = Column(Integer, nullable=False)
+    id = Column(String, primary_key=True, default=new_id)
+    exam_pdf_id = Column(String, ForeignKey("exam_correction_pdfs.id"), nullable=False)
+    sheet_id = Column(String, nullable=False)
     question_number = Column(Integer, nullable=False)
     image = deferred(Column(LargeBinary, nullable=False))
     evaluated = Column(Boolean, nullable=False, default=False)
@@ -128,17 +148,18 @@ class QuestionCorrection(Base):
         return session.get(cls, correction_id)
 
     @classmethod
-    def list_with_professor(cls, evaluated):
+    def for_professor(cls, professor_id, evaluated):
         return (
-            session.query(cls, ProfessorAssignment.professor_id)
+            session.query(cls)
             .join(cls.exam_pdf)
-            .outerjoin(
+            .join(
                 ProfessorAssignment,
                 and_(
                     ProfessorAssignment.exam_id == ExamCorrectionPdf.exam_id,
                     ProfessorAssignment.question_number == cls.question_number,
                 ),
             )
+            .filter(ProfessorAssignment.professor_id == professor_id)
             .filter(cls.evaluated == evaluated)
             .order_by(ExamCorrectionPdf.exam_id, cls.question_number, cls.id)
             .all()
@@ -159,15 +180,9 @@ class QuestionCorrection(Base):
     @classmethod
     def sheets(cls):
         return (
-            session.query(
-                cls.sheet_id,
-                ExamCorrectionPdf.exam_id,
-                func.count(cls.grade),
-                func.sum(cls.grade),
-            )
+            session.query(cls.sheet_id, ExamCorrectionPdf.exam_id, func.count(cls.id))
             .join(cls.exam_pdf)
             .group_by(cls.sheet_id, ExamCorrectionPdf.exam_id)
-            .order_by(cls.sheet_id)
             .all()
         )
 

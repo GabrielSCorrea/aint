@@ -12,3 +12,13 @@ session = scoped_session(sessionmaker(bind=engine))
 PRINTING_SERVICE = "http://localhost:5003"
 PRINTING_API = PRINTING_SERVICE + "/api"
 ALREADY_PRINTED_FAULT = 2
+NOT_PRINTED_FAULT = 3
+
+PRESENCE_SERVICE = "http://localhost:5005"
+PRESENCE_API = PRESENCE_SERVICE + "/api"
+
+CORRECTION_API = "http://localhost:5004/api"
+GRADES_API = "http://localhost:5007/api"
+
+SERVICE_NAME = "admin_service"
+LOG_API = "http://localhost:5008/api"

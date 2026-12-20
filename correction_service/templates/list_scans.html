@@ -3,16 +3,26 @@
 {% block content %}
 <h3>Uploaded Scans</h3>
 
+{% if error %}<p class="error">{{error}}</p>{% endif %}
+
 {% if scans %}
 <table border="1">
-  <tr><th>Id</th><th>Exam Id</th><th>Pages</th><th>Sheets</th><th></th></tr>
+  <tr><th>Exam</th><th>Pages</th><th>Sheets</th><th></th><th></th></tr>
   {% for s in scans %}
   <tr>
-    <td>{{s.id}}</td>
-    <td>{{s.exam_id}}</td>
+    <td>{{exams.get(s.exam_id, "unknown exam")}}</td>
     <td>{{s.corrections | length}}</td>
     <td>{{(s.corrections | length) // 4}}</td>
-    <td><a href="/scans/{{s.id}}/pdf">Download PDF</a></td>
+    <td><a href="/scans/{{s.id}}/pdf" target="_blank">Download PDF</a></td>
+    <td>
+      {% if s.is_graded %}
+      already graded
+      {% else %}
+      <form action="/scans/{{s.id}}/remove" method="post" onsubmit="return confirm('Remove this scan and all its pages?')">
+        <button class="remove">Remove</button>
+      </form>
+      {% endif %}
+    </td>
   </tr>
   {% endfor %}
 </table>

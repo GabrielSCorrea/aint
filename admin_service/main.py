@@ -1,9 +1,11 @@
 from flask import Flask
 
+from request_log import log_request
 from settings import session
 from urls import register_urls
 
 app = Flask(__name__)
+app.after_request(log_request)
 register_urls(app)
 
 
@@ -13,4 +15,4 @@ def remove_session(exception=None):
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5002, debug=True)
+    app.run(host="127.0.0.1", port=5002, debug=True)

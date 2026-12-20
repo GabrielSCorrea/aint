@@ -1,7 +1,7 @@
 {% extends 'layout.html' %}
 
 {% block content %}
-<h3>Exam {{correction.exam_pdf.exam_id}} - Question {{correction.question_number}}</h3>
+<h3><span data-exam-id="{{correction.exam_pdf.exam_id}}">Exam {{correction.exam_pdf.exam_id}}</span> - Question {{correction.question_number}}</h3>
 
 {% if error %}<p class="error">{{error}}</p>{% endif %}
 

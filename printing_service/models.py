@@ -1,16 +1,19 @@
 import datetime
-
-from sqlalchemy import Column, Date, Integer, LargeBinary, String, func
+import uuid
+from sqlalchemy import Column, Date, LargeBinary, String, func
 from sqlalchemy.orm import deferred, undefer
-
 import utils
 from settings import Base, engine, session
 
 
+def new_id():
+    return str(uuid.uuid4())
+
+
 class ResolutionSheet(Base):
     __tablename__ = "resolution_sheets"
-    id = Column(Integer, primary_key=True)
-    exam_id = Column(Integer, nullable=False)
+    id = Column(String, primary_key=True, default=new_id)
+    exam_id = Column(String, nullable=False)
     date = Column(Date, nullable=False)
     course = Column(String, nullable=False)
     pdf = deferred(Column(LargeBinary, nullable=False))
@@ -20,7 +23,7 @@ class ResolutionSheet(Base):
 
     @staticmethod
     def validate(exam_id, date, course, sheets_num):
-        if type(exam_id) is not int or exam_id < 1:
+        if type(exam_id) is not str or not exam_id:
             return f"invalid exam id '{exam_id}'"
 
         if type(date) is not str or not date:
@@ -44,7 +47,7 @@ class ResolutionSheet(Base):
         return (
             session.query(cls.exam_id, cls.date, cls.course, func.count(cls.id))
             .group_by(cls.exam_id, cls.date, cls.course)
-            .order_by(cls.exam_id)
+            .order_by(cls.date, cls.course)
             .all()
         )
 
@@ -57,6 +60,14 @@ class ResolutionSheet(Base):
             .order_by(cls.id)
             .all()
         )
+
+    @classmethod
+    def ids_for_exam(cls, exam_id):
+        sheet_ids = []
+        for row in session.query(cls.id).filter(cls.exam_id == exam_id):
+            sheet_ids.append(row.id)
+
+        return sheet_ids
 
     @classmethod
     def is_printed(cls, exam_id):
@@ -76,7 +87,7 @@ class ResolutionSheet(Base):
 
         sheet_ids = []
         for sheet in sheets:
-            sheet.pdf = utils.make_sheet_pdf(sheet.id, title)
+            sheet.pdf = utils.make_sheet_pdf(exam_id, sheet.id, title)
             sheet_ids.append(sheet.id)
 
         session.commit()

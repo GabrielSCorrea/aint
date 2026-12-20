@@ -1,10 +1,11 @@
+from io import BytesIO
 from xmlrpc import client
 
-from flask import abort, redirect, render_template, request
+from flask import abort, jsonify, redirect, render_template, request, send_file
 
 import models
 import utils
-from settings import ALREADY_PRINTED_FAULT, PRINTING_API, PRINTING_SERVICE
+from settings import ALREADY_PRINTED_FAULT
 
 
 def index():
@@ -20,7 +21,7 @@ def schedule_exam():
         return render_template("schedule_exam.html")
     else:
         date = request.form["date"]
-        course = request.form["course"].strip()
+        course = " ".join(request.form["course"].split())
 
         error = models.Exam.validate(date, course)
 
@@ -40,33 +41,33 @@ def enroll_exam(exam_id):
     if exam is None:
         abort(404)
 
+    try:
+        printed = bool(utils.get_sheet_ids(exam.id))
+    except utils.ServiceUnavailable:
+        error = "printing service unavailable"
+        return render_enroll_page(exam, closed=True, error=error), 503
+
+    if printed:
+        error = "the sheets were already printed, no more students can be enrolled"
+        return render_enroll_page(exam, closed=True, error=error)
+
     if request.method == "GET":
-        return render_template("enroll_exam.html", exam=exam)
+        return render_enroll_page(exam)
     else:
-        text = request.form["student_ids"]
-        student_ids, errors = utils.parse_student_ids(text)
+        student_ids = request.form.getlist("student_ids")
 
-        if not student_ids and not errors:
-            errors = ["no student ids given"]
-
-        if errors:
-            return render_template(
-                "enroll_exam.html", exam=exam, student_ids_text=text, errors=errors
-            )
+        if not student_ids:
+            return render_enroll_page(exam, error="no students selected")
 
         new_ids = models.Enrollment.bulk_create(exam.id, student_ids)
 
-        unique_ids = []
-        for student_id in student_ids:
-            if student_id not in unique_ids:
-                unique_ids.append(student_id)
+        return render_enroll_page(exam, new_ids=new_ids)
 
-        return render_template(
-            "enroll_exam.html",
-            exam=exam,
-            new_ids=new_ids,
-            skipped=len(unique_ids) - len(new_ids),
-        )
+
+def render_enroll_page(exam, **values):
+    return render_template(
+        "enroll_exam.html", exam=exam, enrolled_ids=exam.student_ids, **values
+    )
 
 
 def order_printing(exam_id):
@@ -82,8 +83,8 @@ def order_printing(exam_id):
             "order_printing.html", exam=exam, error="no students enrolled"
         )
 
-    pdf_url = f"{PRINTING_SERVICE}/exams/{exam.id}/pdf"
-    proxy = client.ServerProxy(PRINTING_API)
+    pdf_url = f"/exams/{exam.id}/pdf"
+    proxy = utils.get_printing_proxy()
     try:
         sheet_ids = proxy.print_exam(
             exam.id, exam.date.isoformat(), exam.course, len(exam.enrollments)
@@ -105,5 +106,117 @@ def order_printing(exam_id):
     return render_template("order_printing.html", exam=exam, error=error)
 
 
+def download_exam_pdf(exam_id):
+    try:
+        pdf = utils.get_exam_pdf(exam_id)
+    except utils.ServiceUnavailable:
+        error = "could not get the PDF, try again later"
+        return render_template("unavailable.html", error=error), 503
+
+    if pdf is None:
+        abort(404)
+
+    return send_file(
+        BytesIO(pdf),
+        mimetype="application/pdf",
+        download_name=f"exam-{exam_id}.pdf",
+    )
+
+
 def list_enrollments():
-    return render_template("list_enrollments.html", enrollments=models.Enrollment.all())
+    student_id = request.headers.get("User-Id")
+
+    return render_template(
+        "list_enrollments.html",
+        enrollments=models.Enrollment.for_student(student_id),
+    )
+
+
+def dashboard():
+    try:
+        attended, complete, corrected = utils.get_statistics()
+    except utils.ServiceUnavailable:
+        error = "could not get the statistics, try again later"
+        return render_template("dashboard.html", error=error), 503
+
+    rows = []
+    for exam in models.Exam.all():
+        attended_sheets = attended.get(exam.id, [])
+        complete_sheets = complete.get(exam.id, [])
+
+        missing = 0
+        for sheet_id in attended_sheets:
+            if sheet_id not in complete_sheets:
+                missing += 1
+
+        rows.append(
+            {
+                "exam": exam,
+                "enrolled": len(exam.enrollments),
+                "attended": len(attended_sheets),
+                "complete": len(complete_sheets),
+                "missing": missing,
+                "corrected": len(corrected.get(exam.id, [])),
+            }
+        )
+
+    return render_template("dashboard.html", rows=rows)
+
+
+def get_exams():
+    exams = []
+    for exam in models.Exam.all():
+        exams.append(
+            {"id": exam.id, "date": exam.date.isoformat(), "course": exam.course}
+        )
+
+    return jsonify(exams)
+
+
+def get_exam_students(exam_id):
+    exam = models.Exam.get(exam_id)
+    if exam is None:
+        return jsonify(error="exam not found"), 404
+
+    return jsonify(exam.student_ids)
+
+
+def get_exam_sheets(exam_id):
+    if models.Exam.get(exam_id) is None:
+        return jsonify(error="exam not found"), 404
+
+    try:
+        return jsonify(utils.get_sheet_ids(exam_id))
+    except utils.ServiceUnavailable:
+        return jsonify(error="printing service unavailable"), 503
+
+
+def get_exam_assigned_sheets(exam_id):
+    if models.Exam.get(exam_id) is None:
+        return jsonify(error="exam not found"), 404
+
+    try:
+        return jsonify(utils.get_assigned_sheet_ids(exam_id))
+    except utils.ServiceUnavailable:
+        return jsonify(error="presence service unavailable"), 503
+
+
+def get_student_exams(student_id):
+    try:
+        sheets = utils.get_student_sheets(student_id)
+    except utils.ServiceUnavailable:
+        return jsonify(error="presence service unavailable"), 503
+
+    exams = []
+    for enrollment in models.Enrollment.for_student(student_id):
+        exam = enrollment.exam
+        exams.append(
+            {
+                "id": exam.id,
+                "date": exam.date.isoformat(),
+                "course": exam.course,
+                "sheet_id": sheets.get(exam.id),
+            }
+        )
+
+    return jsonify(exams)

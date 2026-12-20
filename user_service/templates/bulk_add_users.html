@@ -3,7 +3,7 @@
 {% block content %}
 <h3>Bulk Add Users</h3>
 
-<p>One user per line: <code>name,password,role</code></p>
+<p>One user per line: <code>number,name,password,role</code></p>
 <p>Valid roles: {{ roles | join(", ") }}</p>
 
 {% if errors %}
@@ -15,8 +15,22 @@
 </div>
 {% endif %}
 
-<form action="/users/bulk" method="post">
+<form id="bulk-form" action="/users/bulk" method="post">
   <textarea name="users_text" rows="12" cols="50">{{users_text}}</textarea>
-  <p><input type="submit"></p>
+  <p><input type="submit" id="add" value="Add users"></p>
 </form>
+
+<script>
+  const addButton = document.getElementById("add");
+
+  document.getElementById("bulk-form").onsubmit = function () {
+    addButton.disabled = true;
+    addButton.value = "Adding...";
+  };
+
+  window.onpageshow = function () {
+    addButton.disabled = false;
+    addButton.value = "Add users";
+  };
+</script>
 {% endblock %}

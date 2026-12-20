@@ -5,15 +5,16 @@
 
 {% if sheet_ids %}
 <p class="success">
-  Printed {{sheet_ids | length}} sheet(s): {{sheet_ids | join(", ")}}.
+  Printed {{sheet_ids | length}} sheet(s).
 </p>
 {% endif %}
 
 {% if error %}<p class="error">{{error}}</p>{% endif %}
 
-{% if pdf_url %}<p><a href="{{pdf_url}}">Download PDF</a></p>{% endif %}
+{% if pdf_url %}<p><a href="{{pdf_url}}" target="_blank">Download PDF</a></p>{% endif %}
 
 <p>Enrolled students: {{exam.enrollments | length}}</p>
+<p>After printing the sheets, no more students can be enrolled in this exam.</p>
 <form action="/exams/{{exam.id}}/print" method="post">
   <input type="submit" value="Print">
 </form>

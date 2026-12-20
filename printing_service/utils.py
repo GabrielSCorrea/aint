@@ -1,6 +1,5 @@
 from io import BytesIO
 from os import path
-
 import pymupdf
 import qrcode
 
@@ -32,14 +31,14 @@ def add_qr_code_to_pages(document, value) -> None:
     if not value:
         raise ValueError("QR code content must not be empty.")
 
-    qr_image = qrcode.make(value)
+    qr_image = qrcode.make(value, border=2, error_correction=qrcode.ERROR_CORRECT_L)
     image_data = BytesIO()
     qr_image.save(image_data, format="PNG")
     image_bytes = image_data.getvalue()
 
     for page in document:
         margin = 18
-        size = min(72, page.rect.width - 2 * margin, page.rect.height - 2 * margin)
+        size = min(96, page.rect.width - 2 * margin, page.rect.height - 2 * margin)
         if size <= 0:
             raise ValueError(f"Page {page.number + 1} is too small for a QR code.")
         corner_positions = (
@@ -53,12 +52,13 @@ def add_qr_code_to_pages(document, value) -> None:
             page.insert_image(qr_rect, stream=image_bytes)
 
 
-def make_sheet_pdf(sheet_id, title):
+# the QR code has the exam and the sheet
+def make_sheet_pdf(exam_id, sheet_id, title):
     document = pymupdf.open(TEMPLATE_FILE)
     document.delete_page(0)
 
     add_page_titles(document, title)
-    add_qr_code_to_pages(document, str(sheet_id))
+    add_qr_code_to_pages(document, f"{exam_id}_{sheet_id}")
 
     return document.tobytes()
 

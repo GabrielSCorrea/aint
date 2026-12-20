@@ -1,0 +1,156 @@
+{% extends 'layout.html' %}
+
+{% block content %}
+<h3>Associate Student with Sheet</h3>
+
+<p id="message" hidden></p>
+
+<p>Photo of the sheet: <input type="file" id="photo" accept="image/jpeg,image/png"></p>
+
+<div class="columns">
+  <form id="attendance-form" hidden>
+    <p>Exam: <strong id="exam"></strong></p>
+    <p>Student:
+      <select id="student" required>
+        <option value="">Select a student</option>
+      </select>
+    </p>
+    <p><input type="submit" id="save" value="Save"></p>
+  </form>
+
+  <div id="registered-students" hidden>
+    <h4>Registered in <span id="registered-exam"></span> (<span id="registered-count">0</span>)</h4>
+    <ul id="registered"></ul>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
+<script>
+  let exam = null;
+  let sheetId = null;
+
+  function showMessage(type, text) {
+    $("#message").attr("class", type).text(text).prop("hidden", false);
+  }
+
+  function showError(xhr) {
+    if (xhr.status === 401) {
+      window.location.href = "/login";
+    } else if (xhr.responseJSON && xhr.responseJSON.error) {
+      showMessage("error", xhr.responseJSON.error);
+    } else {
+      showMessage("error", "the service is not available, try again later");
+    }
+  }
+
+  function readPhoto() {
+    if (!$("#photo").val()) {
+      return;
+    }
+
+    const data = new FormData();
+    data.append("photo", $("#photo")[0].files[0]);
+
+    $("#message").prop("hidden", true);
+    $("#attendance-form").prop("hidden", true);
+    $("#photo").prop("disabled", true);
+
+    $.ajax({
+      url: "/api/qr-codes",
+      type: "POST",
+      data: data,
+      processData: false,
+      contentType: false,
+      success: function (qrCode) {
+        exam = qrCode.exam;
+        sheetId = qrCode.sheet_id;
+        $("#exam").text(exam.course + " - " + exam.date);
+
+        if (qrCode.student_id === null) {
+          $("#attendance-form").prop("hidden", false);
+        } else {
+          showMessage("error", "this sheet is already assigned to " + userName(qrCode.student_id));
+        }
+        loadStudents();
+      },
+      error: showError,
+      complete: function () {
+        $("#photo").val("").prop("disabled", false);
+      },
+    });
+  }
+
+  function showStudents(students) {
+    $("#student option").slice(1).remove();
+    $("#registered").empty();
+
+    students.sort((a, b) => userName(a.id).localeCompare(userName(b.id)));
+    for (const student of students) {
+      if (student.sheet_id === null) {
+        $("#student").append($("<option>").val(student.id).text(userName(student.id)));
+      } else {
+        const removeButton = $("<button type='button' class='remove'>").text("Remove");
+        removeButton.on("click", function () {
+          removeAttendance(student);
+        });
+        $("#registered").append(
+          $("<li>").text(userName(student.id) + " ").append(removeButton)
+        );
+      }
+    }
+
+    $("#registered-exam").text(exam.course + " - " + exam.date);
+    $("#registered-count").text($("#registered li").length);
+    $("#registered-students").prop("hidden", false);
+  }
+
+  function loadStudents() {
+    $.ajax({
+      url: "/api/exams/" + exam.id + "/students",
+      type: "GET",
+      success: showStudents,
+      error: showError,
+    });
+  }
+
+  function saveAttendance(event) {
+    event.preventDefault();
+    $("#save").prop("disabled", true);
+
+    $.ajax({
+      url: "/api/attendances",
+      type: "POST",
+      contentType: "application/json",
+      data: JSON.stringify({
+        exam_id: exam.id,
+        sheet_id: sheetId,
+        student_id: $("#student").val(),
+      }),
+      success: function (attendance) {
+        showMessage("success", userName(attendance.student_id) + " saved");
+        $("#attendance-form").prop("hidden", true);
+        loadStudents();
+      },
+      error: showError,
+      complete: function () {
+        $("#save").prop("disabled", false);
+      },
+    });
+  }
+
+  function removeAttendance(student) {
+    $.ajax({
+      url: "/api/attendances/" + exam.id + "/" + student.id,
+      type: "DELETE",
+      success: function () {
+        showMessage("success", userName(student.id) + " removed");
+        loadStudents();
+      },
+      error: showError,
+    });
+  }
+
+  $("#photo").on("change", readPhoto);
+  $("#attendance-form").on("submit", saveAttendance);
+</script>
+{% endblock %}

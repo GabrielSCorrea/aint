@@ -1,6 +1,6 @@
 from io import BytesIO
 
-from flask import abort, redirect, render_template, request, send_file
+from flask import abort, jsonify, redirect, render_template, request, send_file
 
 import models
 import utils
@@ -13,33 +13,38 @@ def index():
 
 def list_assignments():
     return render_template(
-        "list_assignments.html", assignments=models.ProfessorAssignment.all()
+        "list_assignments.html",
+        assignments=models.ProfessorAssignment.all(),
+        exams=utils.get_exams(),
     )
 
 
 def assign_professor():
-    if request.method == "GET":
-        return render_template("assign_professor.html", questions=QUESTIONS)
-    else:
-        exam_id = utils.parse_int(request.form["exam_id"])
-        question_number = utils.parse_int(request.form["question_number"])
-        professor_id = utils.parse_int(request.form["professor_id"])
+    exams = utils.get_exams()
 
-        error = models.ProfessorAssignment.validate(
-            exam_id, question_number, professor_id
-        )
-        if error is None:
-            assignment = models.ProfessorAssignment.get(exam_id, question_number)
-            if assignment is not None:
-                error = f"question {question_number} of exam {exam_id} is already assigned to professor {assignment.professor_id}"
+    if request.method == "GET":
+        return render_assign_page(exams)
+    else:
+        exam_id = request.form.get("exam_id")
+        question_number = request.form.get("question_number", type=int)
+        professor_id = request.form.get("professor_id")
+
+        if exam_id not in exams:
+            error = "select an exam"
+        elif not professor_id:
+            error = "select a professor"
+        else:
+            error = models.ProfessorAssignment.validate(
+                exam_id, question_number, professor_id
+            )
+
         if error:
-            return render_template(
-                "assign_professor.html",
-                questions=QUESTIONS,
+            return render_assign_page(
+                exams,
                 error=error,
-                exam_id=request.form["exam_id"],
+                exam_id=exam_id,
                 question_number=question_number,
-                professor_id=request.form["professor_id"],
+                professor_id=professor_id,
             )
 
         models.ProfessorAssignment.assign(exam_id, question_number, professor_id)
@@ -47,20 +52,103 @@ def assign_professor():
         return redirect("/assignments")
 
 
-def list_scans():
-    return render_template("list_scans.html", scans=models.ExamCorrectionPdf.all())
+def render_assign_page(exams, **values):
+    assignments = []
+    for assignment in models.ProfessorAssignment.all():
+        assignments.append(
+            {
+                "exam_id": assignment.exam_id,
+                "question_number": assignment.question_number,
+                "professor_id": assignment.professor_id,
+            }
+        )
+
+    return render_template(
+        "assign_professor.html",
+        exams=exams,
+        assignments=assignments,
+        questions=QUESTIONS,
+        **values,
+    )
+
+
+def list_scans(error=None):
+    return render_template(
+        "list_scans.html",
+        scans=models.ExamCorrectionPdf.all(),
+        exams=utils.get_exams(),
+        error=error,
+    )
+
+
+def remove_scan(exam_pdf_id):
+    exam_pdf = models.ExamCorrectionPdf.get(exam_pdf_id)
+    if exam_pdf is None:
+        abort(404)
+
+    if exam_pdf.is_graded:
+        return list_scans(error="this scan already has graded answers")
+
+    exam_pdf.delete()
+
+    return redirect("/scans")
+
+
+def get_pages(sheet_ids, selected):
+    pages = []
+    for position, sheet_id in enumerate(sheet_ids):
+        if sheet_id in selected:
+            first_page = position * QUESTIONS + 1
+            pages.append(f"{first_page}-{first_page + QUESTIONS - 1}")
+
+    return ", ".join(pages)
+
+
+def validate_sheets(exam_id, sheet_ids):
+    try:
+        exam_sheet_ids = utils.get_sheet_ids(exam_id)
+        assigned_sheet_ids = utils.get_assigned_sheet_ids(exam_id)
+    except utils.ServiceUnavailable:
+        return "could not verify the sheets, try again later"
+
+    wrong = []
+    unassigned = []
+    for sheet_id in sheet_ids:
+        if sheet_id not in exam_sheet_ids:
+            wrong.append(sheet_id)
+        if sheet_id not in assigned_sheet_ids:
+            unassigned.append(sheet_id)
+
+    if wrong:
+        return f"pages not from the selected exam: {get_pages(sheet_ids, wrong)}"
+
+    uploaded = models.QuestionCorrection.uploaded_sheets(sheet_ids)
+    if uploaded:
+        return f"pages already uploaded: {get_pages(sheet_ids, uploaded)}"
+
+    if unassigned:
+        return f"pages without a student, the invigilator must register them first: {get_pages(sheet_ids, unassigned)}"
+
+    return None
 
 
 def upload_scan():
+    try:
+        exams = utils.get_exams()
+    except utils.ServiceUnavailable:
+        error = "could not get the exams"
+        return render_template("upload_scan.html", exams={}, error=error), 503
+
     if request.method == "GET":
-        return render_template("upload_scan.html")
+        return render_template("upload_scan.html", exams=exams)
     else:
-        exam_id_text = request.form["exam_id"]
-        exam_id = utils.parse_int(exam_id_text)
+        exam_id = request.form.get("exam_id")
         file = request.files.get("pdf")
 
-        error = models.ExamCorrectionPdf.validate(exam_id)
-        if error is None and not file:
+        error = None
+        if exam_id not in exams:
+            error = "select an exam"
+        elif not file:
             error = "no PDF file given"
 
         if error is None:
@@ -73,15 +161,14 @@ def upload_scan():
         if error is None:
             sheet_ids = []
             for sheet_id, _, _ in pages:
-                sheet_ids.append(sheet_id)
+                if sheet_id not in sheet_ids:
+                    sheet_ids.append(sheet_id)
 
-            uploaded = models.QuestionCorrection.uploaded_sheets(sheet_ids)
-            if uploaded:
-                error = f"sheet(s) already uploaded: {', '.join(map(str, uploaded))}"
+            error = validate_sheets(exam_id, sheet_ids)
 
         if error:
             return render_template(
-                "upload_scan.html", error=error, exam_id=exam_id_text
+                "upload_scan.html", exams=exams, error=error, exam_id=exam_id
             )
 
         models.ExamCorrectionPdf.create(exam_id, pdf, pages)
@@ -102,11 +189,29 @@ def download_scan(exam_pdf_id):
     )
 
 
+def current_user_id():
+    return request.headers.get("User-Id")
+
+
+def get_assigned_correction(correction_id):
+    correction = models.QuestionCorrection.get(correction_id)
+    if correction is None:
+        abort(404)
+
+    assignment = models.ProfessorAssignment.get(
+        correction.exam_pdf.exam_id, correction.question_number
+    )
+    if assignment is None or assignment.professor_id != current_user_id():
+        abort(403)
+
+    return correction
+
+
 def list_pending():
     return render_template(
         "list_corrections.html",
         title="Answers to Correct",
-        corrections=models.QuestionCorrection.list_with_professor(False),
+        corrections=models.QuestionCorrection.for_professor(current_user_id(), False),
     )
 
 
@@ -114,14 +219,12 @@ def list_corrected():
     return render_template(
         "list_corrections.html",
         title="Corrected Answers",
-        corrections=models.QuestionCorrection.list_with_professor(True),
+        corrections=models.QuestionCorrection.for_professor(current_user_id(), True),
     )
 
 
 def correct_answer(correction_id):
-    correction = models.QuestionCorrection.get(correction_id)
-    if correction is None:
-        abort(404)
+    correction = get_assigned_correction(correction_id)
 
     if request.method == "GET":
         return render_template(
@@ -132,6 +235,12 @@ def correct_answer(correction_id):
         grade = utils.parse_grade(grade_text)
 
         error = models.QuestionCorrection.validate_grade(grade)
+
+        if error is None:
+            try:
+                utils.send_grade(correction, grade)
+            except utils.ServiceUnavailable:
+                error = "it was not possible to save the grade, try again later"
 
         if error:
             return render_template(
@@ -148,34 +257,93 @@ def correct_answer(correction_id):
 
 
 def correction_image(correction_id):
-    correction = models.QuestionCorrection.get(correction_id)
-    if correction is None:
-        abort(404)
+    correction = get_assigned_correction(correction_id)
 
     return send_file(BytesIO(correction.image), mimetype="image/png")
 
 
+def get_student_resolution(sheet_id):
+    for exam in utils.get_student_exams(current_user_id()):
+        if exam["sheet_id"] == sheet_id:
+            break
+    else:
+        abort(403)
+
+    corrections = models.QuestionCorrection.for_sheet(sheet_id)
+    if not is_corrected(corrections):
+        abort(403)
+
+    return exam, corrections
+
+
+def is_corrected(corrections):
+    if len(corrections) != QUESTIONS:
+        return False
+
+    return all(correction.evaluated for correction in corrections)
+
+
 def list_resolutions():
-    return render_template(
-        "list_resolutions.html",
-        sheets=models.QuestionCorrection.sheets(),
-        questions=QUESTIONS,
-    )
+    resolutions = []
+    for exam in utils.get_student_exams(current_user_id()):
+        if exam["sheet_id"] is not None:
+            corrections = models.QuestionCorrection.for_sheet(exam["sheet_id"])
+            exam["corrected"] = is_corrected(corrections)
+            resolutions.append(exam)
+
+    return render_template("list_resolutions.html", resolutions=resolutions)
 
 
 def show_resolution(sheet_id):
-    corrections = models.QuestionCorrection.for_sheet(sheet_id)
-    if not corrections:
-        abort(404)
+    exam, corrections = get_student_resolution(sheet_id)
 
     total = 0
     for correction in corrections:
-        if not correction.evaluated:
-            total = None
-            break
-
         total += correction.grade
 
     return render_template(
-        "show_resolution.html", sheet_id=sheet_id, corrections=corrections, total=total
+        "show_resolution.html",
+        exam=exam,
+        corrections=corrections,
+        total=total,
+        max_grade=MAX_GRADE,
+        max_total=QUESTIONS * MAX_GRADE,
     )
+
+
+def resolution_image(sheet_id, question_number):
+    _, corrections = get_student_resolution(sheet_id)
+    for correction in corrections:
+        if correction.question_number == question_number:
+            return send_file(BytesIO(correction.image), mimetype="image/png")
+
+    abort(404)
+
+
+def resolution_pdf(sheet_id):
+    _, corrections = get_student_resolution(sheet_id)
+
+    images = []
+    for correction in corrections:
+        images.append(correction.image)
+
+    return send_file(
+        BytesIO(utils.make_resolution_pdf(images)),
+        mimetype="application/pdf",
+        download_name=f"exam-{sheet_id}.pdf",
+    )
+
+
+# used by the dashboard of the admin service
+def get_sheets():
+    sheets = []
+    for sheet_id, exam_id, pages in models.QuestionCorrection.sheets():
+        sheets.append(
+            {"sheet_id": sheet_id, "exam_id": exam_id, "complete": pages == QUESTIONS}
+        )
+
+    return jsonify(sheets)
+
+
+def service_unavailable(error):
+    return render_template("unavailable.html"), 503
