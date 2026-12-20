@@ -1,10 +1,9 @@
 from flask import jsonify, request
-
 import utils
 from settings import FIELDS
 
 
-# used by all the services, for each request that they receive
+# used by all the services
 def create_log():
     data = request.get_json(silent=True)
     if not isinstance(data, dict):

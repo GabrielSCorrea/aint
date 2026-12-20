@@ -42,7 +42,6 @@
   const assignedProfessor = document.getElementById("assigned-professor");
   const professorFields = document.getElementById("professor-fields");
 
-  // the proxy adds the list of users, here with all the professors
   for (const professor of users) {
     professorSelect.add(new Option(userName(professor.id), professor.id));
   }

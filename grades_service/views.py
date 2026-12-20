@@ -9,7 +9,6 @@ def index():
     return redirect("/grades")
 
 
-# the exams of the student that made the request, identified by the proxy
 def list_grades():
     student_id = request.headers.get("User-Id", type=int)
 
@@ -35,7 +34,6 @@ def list_grades():
     )
 
 
-# used by the correction service when a professor grades an answer
 def save_grade(sheet_id, question_number):
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
@@ -55,7 +53,6 @@ def save_grade(sheet_id, question_number):
     )
 
 
-# used by the dashboard of the admin service
 def get_sheets():
     sheets = []
     for sheet_id, exam_id, graded in models.ExamGrade.sheets():

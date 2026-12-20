@@ -8,7 +8,6 @@ class ServiceUnavailable(Exception):
     pass
 
 
-# the exams of the student, with the sheet that was used in each one
 def get_student_exams(student_id):
     try:
         response = requests.get(

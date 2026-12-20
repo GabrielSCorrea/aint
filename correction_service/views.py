@@ -11,7 +11,6 @@ def index():
     return redirect("/corrections")
 
 
-# the professors are only identified by the id, the proxy verifies the ids and shows the names
 def list_assignments():
     return render_template(
         "list_assignments.html",
@@ -54,7 +53,6 @@ def assign_professor():
 
 
 def render_assign_page(exams, **values):
-    # used by the page to show who is already assigned in the selected exam
     assignments = []
     for assignment in models.ProfessorAssignment.all():
         assignments.append(
@@ -83,7 +81,6 @@ def list_scans(error=None):
     )
 
 
-# a graded scan cannot be removed, as its grades are also in the grades service
 def remove_scan(exam_pdf_id):
     exam_pdf = models.ExamCorrectionPdf.get(exam_pdf_id)
     if exam_pdf is None:
@@ -97,7 +94,6 @@ def remove_scan(exam_pdf_id):
     return redirect("/scans")
 
 
-# the sheets must be from the selected exam, assigned to a student and not be uploaded yet
 def validate_sheets(exam_id, sheet_ids):
     try:
         exam_sheet_ids = utils.get_sheet_ids(exam_id)
@@ -117,7 +113,6 @@ def validate_sheets(exam_id, sheet_ids):
     if uploaded:
         return f"sheet(s) already uploaded: {', '.join(map(str, uploaded))}"
 
-    # without the student nobody would see the grades, so the sheets are shown by page
     pages = []
     for position, sheet_id in enumerate(sheet_ids):
         if sheet_id not in assigned_sheet_ids:
@@ -187,12 +182,10 @@ def download_scan(exam_pdf_id):
     )
 
 
-# the user that made the request, identified by the proxy
 def current_user_id():
     return request.headers.get("User-Id", type=int)
 
 
-# professors can only access the answers of the questions assigned to them
 def get_assigned_correction(correction_id):
     correction = models.QuestionCorrection.get(correction_id)
     if correction is None:
@@ -236,7 +229,6 @@ def correct_answer(correction_id):
 
         error = models.QuestionCorrection.validate_grade(grade)
 
-        # the grade is only saved here if the grades service saved it
         if error is None:
             try:
                 utils.send_grade(correction, grade)
@@ -263,7 +255,6 @@ def correction_image(correction_id):
     return send_file(BytesIO(correction.image), mimetype="image/png")
 
 
-# students can only access their own resolutions, after all the questions are corrected
 def get_student_resolution(sheet_id):
     for exam in utils.get_student_exams(current_user_id()):
         if exam["sheet_id"] == sheet_id:

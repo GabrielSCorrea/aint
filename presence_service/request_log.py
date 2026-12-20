@@ -1,10 +1,8 @@
 import requests
 from flask import request
-
 from settings import LOG_API, SERVICE_NAME
 
 
-# identifies this service and the user in the requests to the other services
 def internal_headers():
     headers = {"Client": SERVICE_NAME}
     if "User-Id" in request.headers:
@@ -13,7 +11,6 @@ def internal_headers():
     return headers
 
 
-# sends the request that was received to the log service
 def log_request(response):
     data = {
         "client": request.headers.get("Client", f"browser {request.remote_addr}"),
@@ -27,7 +24,6 @@ def log_request(response):
     try:
         requests.post(f"{LOG_API}/logs", json=data, timeout=1)
     except requests.RequestException:
-        # the system works without the log service
         pass
 
     return response

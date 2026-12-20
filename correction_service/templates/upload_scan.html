@@ -23,13 +23,11 @@
 <script>
   const uploadButton = document.getElementById("upload");
 
-  // reading the QR codes takes some seconds, so the form cannot be sent again
   document.getElementById("upload-form").onsubmit = function () {
     uploadButton.disabled = true;
     uploadButton.value = "Uploading...";
   };
 
-  // the browser can keep the disabled button when the user goes back to this page
   window.onpageshow = function () {
     uploadButton.disabled = false;
     uploadButton.value = "Upload";

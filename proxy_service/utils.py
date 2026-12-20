@@ -25,7 +25,6 @@ def call_api(method, url, data=None, user_id=None):
     return response.status_code, payload
 
 
-# sends the request of the browser to a service, with the identification of the user
 def forward_request(service, request, user):
     headers = {
         "Client": SERVICE_NAME,
@@ -36,7 +35,6 @@ def forward_request(service, request, user):
         headers["Content-Type"] = request.content_type
 
     try:
-        # printing the sheets and reading the scans can take some time
         return requests.request(
             request.method,
             service + request.path,

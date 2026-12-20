@@ -27,7 +27,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
 <script>
-  // the exam and the sheet of the last photo
   let exam = null;
   let sheetId = null;
 
@@ -45,7 +44,6 @@
     }
   }
 
-  // sends the photo, the answer has the exam and the sheet of the QR code
   function readPhoto() {
     if (!$("#photo").val()) {
       return;
@@ -62,7 +60,6 @@
       url: "/api/qr-codes",
       type: "POST",
       data: data,
-      // the photo is sent as a file, not as text
       processData: false,
       contentType: false,
       success: function (qrCode) {
@@ -85,8 +82,6 @@
     });
   }
 
-  // students without a sheet go to the dropdown, the others go to the list
-  // the proxy adds the function userName, with the names from the user service
   function showStudents(students) {
     $("#student option").slice(1).remove();
     $("#registered").empty();

@@ -1,8 +1,6 @@
 import datetime
-
 from sqlalchemy import Column, Date, Integer, LargeBinary, String, func
 from sqlalchemy.orm import deferred, undefer
-
 import utils
 from settings import Base, engine, session
 

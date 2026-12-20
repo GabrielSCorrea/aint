@@ -3,10 +3,8 @@
 {% block content %}
 {% if users is not none %}
 <script>
-  // the services only know the ids, the names come from the user service
   const users = {{users | tojson}};
 
-  // with the card number, as two people can have the same name
   function userName(id) {
     const user = users.find((user) => user.id == id);
     return user ? user.name + " (" + user.number + ")" : "unknown user (id " + id + ")";
@@ -26,7 +24,6 @@
 
 {% if exams %}
 <script>
-  // the exams come from the admin service
   const exams = {{exams | tojson}};
 
   for (const element of document.querySelectorAll("[data-exam-id]")) {

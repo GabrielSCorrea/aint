@@ -1,8 +1,6 @@
 from io import BytesIO
 from xmlrpc.client import Binary, Fault
-
 from flask import abort, redirect, render_template, send_file
-
 import models
 import utils
 from settings import ALREADY_PRINTED_FAULT, INVALID_DATA_FAULT, NOT_PRINTED_FAULT
@@ -16,7 +14,6 @@ def list_exams():
     return render_template("list_exams.html", exams=models.ResolutionSheet.exams())
 
 
-# returns None if the exam was not printed
 def make_exam_pdf(exam_id):
     pdfs = []
     for sheet in models.ResolutionSheet.for_exam(exam_id):

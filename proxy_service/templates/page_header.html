@@ -1,9 +1,22 @@
 <div>
   <h1>Exam System</h1>
   <ul>
-    {% for title, path in menu.items() %}
-    <li><a href="{{path}}">{{title}}</a></li>
-    {% endfor %}
+    {% if user.role == "administrator" %}
+    <li><a href="/exams/create">Schedule Exam</a></li>
+    <li><a href="/exams">Exams</a></li>
+    <li><a href="/assignments/create">Assign Professors</a></li>
+    <li><a href="/scans/upload">Upload Scans</a></li>
+    <li><a href="/dashboard">Dashboard</a></li>
+    {% elif user.role == "invigilator" %}
+    <li><a href="/attendances">Associate Student with Sheet</a></li>
+    {% elif user.role == "professor" %}
+    <li><a href="/corrections">Answers to Correct</a></li>
+    <li><a href="/corrections/done">Corrected Answers</a></li>
+    {% elif user.role == "student" %}
+    <li><a href="/enrollments">Enrolled Exams</a></li>
+    <li><a href="/grades">Final Grades</a></li>
+    <li><a href="/resolutions">Scans and Corrections</a></li>
+    {% endif %}
     <li>
       <form action="/logout" method="post">
         <input type="submit" value="Log out ({{user.name}})">

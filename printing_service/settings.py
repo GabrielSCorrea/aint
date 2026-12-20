@@ -1,5 +1,4 @@
 from os import path
-
 from sqlalchemy import create_engine
 from sqlalchemy.orm import declarative_base, scoped_session, sessionmaker
 

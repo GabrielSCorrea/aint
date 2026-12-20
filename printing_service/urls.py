@@ -1,5 +1,4 @@
 from flask_xmlrpcre.xmlrpcre import XMLRPCHandler
-
 import views
 
 

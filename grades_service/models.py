@@ -1,9 +1,7 @@
 from sqlalchemy import Column, Float, Integer, func
-
 from settings import MAX_GRADE, QUESTIONS, Base, engine, session
 
 
-# the grade of each question of a sheet, the student is unknown to this service
 class ExamGrade(Base):
     __tablename__ = "exam_grades"
     sheet_id = Column(Integer, primary_key=True)
@@ -27,7 +25,6 @@ class ExamGrade(Base):
 
         return None
 
-    # creates the grade or replaces the previous one
     @classmethod
     def save(cls, sheet_id, question_number, exam_id, grade):
         session.merge(
@@ -40,7 +37,6 @@ class ExamGrade(Base):
         )
         session.commit()
 
-    # the sheets with the number of questions already graded
     @classmethod
     def sheets(cls):
         return (

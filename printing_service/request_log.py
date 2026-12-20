@@ -1,13 +1,10 @@
 from xml.parsers.expat import ExpatError
 from xmlrpc import client
-
 import requests
 from flask import request
-
 from settings import LOG_API, SERVICE_NAME
 
 
-# the function and the exam of the XML-RPC calls, as they all use the same path
 def get_resource():
     if request.method == "POST":
         try:
@@ -19,7 +16,6 @@ def get_resource():
     return request.path
 
 
-# sends the request that was received to the log service
 def log_request(response):
     data = {
         "client": request.headers.get("Client", f"browser {request.remote_addr}"),
@@ -33,7 +29,6 @@ def log_request(response):
     try:
         requests.post(f"{LOG_API}/logs", json=data, timeout=1)
     except requests.RequestException:
-        # the system works without the log service
         pass
 
     return response

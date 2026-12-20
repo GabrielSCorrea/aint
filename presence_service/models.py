@@ -1,12 +1,9 @@
 import datetime
-
 from sqlalchemy import Column, DateTime, Integer
 from sqlalchemy.exc import IntegrityError
-
 from settings import Base, engine, session
 
 
-# the keys guarantee one sheet per student in each exam and one student per sheet
 class Attendance(Base):
     __tablename__ = "attendances"
     exam_id = Column(Integer, primary_key=True)
@@ -37,7 +34,6 @@ class Attendance(Base):
     def for_sheet(cls, sheet_id):
         return session.query(cls).filter_by(sheet_id=sheet_id).first()
 
-    # returns None if the student or the sheet was registered in the meantime
     @classmethod
     def create(cls, exam_id, student_id, sheet_id):
         attendance = cls(

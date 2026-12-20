@@ -1,5 +1,3 @@
-import re
-
 import cv2
 import numpy as np
 import pymupdf
@@ -162,11 +160,11 @@ def cover_qr_codes_with_gray_squares(
             )
 
 
-# the QR codes of the sheets have the exam and the sheet
 def parse_sheet_id(qr_code):
-    match = re.fullmatch(r"[0-9]+-([0-9]+)", qr_code)
-
-    return int(match[1]) if match else None
+    exam, dash, sheet = qr_code.partition("-")
+    if dash and all(p.isascii() and p.isdigit() for p in (exam, sheet)):
+        return int(sheet)
+    return None
 
 
 def split_scan(pdf):

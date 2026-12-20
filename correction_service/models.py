@@ -94,7 +94,6 @@ class ExamCorrectionPdf(Base):
     def is_graded(self):
         return any(correction.evaluated for correction in self.corrections)
 
-    # deletes the scan and all its pages
     def delete(self):
         session.delete(self)
         session.commit()
@@ -171,7 +170,6 @@ class QuestionCorrection(Base):
 
         return sorted(uploaded)
 
-    # the sheets with the number of pages that were uploaded
     @classmethod
     def sheets(cls):
         return (

@@ -1,5 +1,4 @@
 from flask import jsonify, redirect, render_template, request
-
 import models
 import utils
 
@@ -12,7 +11,6 @@ def attendances_page():
     return render_template("attendances.html")
 
 
-# receives the photo of a sheet and returns its exam and sheet, that are in the QR code
 def read_qr_code():
     photo = request.files.get("photo")
     if not photo:
@@ -40,7 +38,6 @@ def read_qr_code():
     )
 
 
-# the students enrolled in the exam, with the sheet of the ones already registered
 def get_students(exam_id):
     try:
         student_ids = utils.get_student_ids(exam_id)
@@ -61,7 +58,6 @@ def get_students(exam_id):
     return jsonify(result)
 
 
-# used by the dashboard of the admin service
 def get_attendances():
     attendances = []
     for attendance in models.Attendance.all():
@@ -97,7 +93,6 @@ def create_attendance():
         if type(value) is not int:
             return jsonify(error="the exam, sheet and student are required"), 400
 
-    # nothing is saved if the student and the sheet cannot be verified
     try:
         student_ids = utils.get_student_ids(exam_id)
         sheet_ids = utils.get_sheet_ids(exam_id)
