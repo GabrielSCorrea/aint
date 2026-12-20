@@ -15,8 +15,24 @@
 </div>
 {% endif %}
 
-<form action="/users/bulk" method="post">
+<form id="bulk-form" action="/users/bulk" method="post">
   <textarea name="users_text" rows="12" cols="50">{{users_text}}</textarea>
-  <p><input type="submit"></p>
+  <p><input type="submit" id="add" value="Add users"></p>
 </form>
+
+<script>
+  const addButton = document.getElementById("add");
+
+  // saving the passwords takes some seconds, so the form cannot be sent again
+  document.getElementById("bulk-form").onsubmit = function () {
+    addButton.disabled = true;
+    addButton.value = "Adding...";
+  };
+
+  // the browser can keep the disabled button when the user goes back to this page
+  window.onpageshow = function () {
+    addButton.disabled = false;
+    addButton.value = "Add users";
+  };
+</script>
 {% endblock %}

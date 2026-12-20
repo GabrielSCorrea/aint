@@ -7,7 +7,7 @@
 
 {% if exams %}
 <p>The scanned PDF of the exam's resolution sheets, 4 pages per sheet.</p>
-<form action="/scans/upload" method="post" enctype="multipart/form-data">
+<form id="upload-form" action="/scans/upload" method="post" enctype="multipart/form-data">
   <p>Exam:
     <select name="exam_id">
       <option value="">Select an exam</option>
@@ -17,8 +17,24 @@
     </select>
   </p>
   <p>PDF: <input type="file" name="pdf" accept="application/pdf"></p>
-  <input type="submit">
+  <input type="submit" id="upload" value="Upload">
 </form>
+
+<script>
+  const uploadButton = document.getElementById("upload");
+
+  // reading the QR codes takes some seconds, so the form cannot be sent again
+  document.getElementById("upload-form").onsubmit = function () {
+    uploadButton.disabled = true;
+    uploadButton.value = "Uploading...";
+  };
+
+  // the browser can keep the disabled button when the user goes back to this page
+  window.onpageshow = function () {
+    uploadButton.disabled = false;
+    uploadButton.value = "Upload";
+  };
+</script>
 {% elif not error %}
 <p>No exams scheduled.</p>
 {% endif %}

@@ -36,7 +36,7 @@ ROUTES = [
     ),
     ("/attendances", PRESENCE_SERVICE, "invigilator"),
     # used by the page above with AJAX
-    ("/api/exams", PRESENCE_SERVICE, "invigilator"),
+    ("/api/qr-codes", PRESENCE_SERVICE, "invigilator"),
     ("/api/exams/<int:exam_id>/students", PRESENCE_SERVICE, "invigilator"),
     ("/api/attendances", PRESENCE_SERVICE, "invigilator"),
     (

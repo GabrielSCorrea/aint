@@ -196,6 +196,17 @@ def get_exam_sheets(exam_id):
         return jsonify(error="printing service unavailable"), 503
 
 
+# only the sheets, the students are not revealed to the correction service
+def get_exam_linked_sheets(exam_id):
+    if models.Exam.get(exam_id) is None:
+        return jsonify(error="exam not found"), 404
+
+    try:
+        return jsonify(utils.get_linked_sheet_ids(exam_id))
+    except utils.ServiceUnavailable:
+        return jsonify(error="presence service unavailable"), 503
+
+
 # the exams where the student is enrolled, with the sheet that was used in each one
 def get_student_exams(student_id):
     try:

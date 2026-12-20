@@ -97,10 +97,11 @@ def remove_scan(exam_pdf_id):
     return redirect("/scans")
 
 
-# the sheets must be from the selected exam and not be uploaded yet
+# the sheets must be from the selected exam, linked to a student and not be uploaded yet
 def validate_sheets(exam_id, sheet_ids):
     try:
         exam_sheet_ids = utils.get_sheet_ids(exam_id)
+        linked_sheet_ids = utils.get_linked_sheet_ids(exam_id)
     except utils.ServiceUnavailable:
         return "could not verify the sheets, try again later"
 
@@ -115,6 +116,16 @@ def validate_sheets(exam_id, sheet_ids):
     uploaded = models.QuestionCorrection.uploaded_sheets(sheet_ids)
     if uploaded:
         return f"sheet(s) already uploaded: {', '.join(map(str, uploaded))}"
+
+    # without the student nobody would see the grades, so the sheets are shown by page
+    pages = []
+    for position, sheet_id in enumerate(sheet_ids):
+        if sheet_id not in linked_sheet_ids:
+            first_page = position * QUESTIONS + 1
+            pages.append(f"{first_page}-{first_page + QUESTIONS - 1}")
+
+    if pages:
+        return f"pages without a student, the invigilator must register them first: {', '.join(pages)}"
 
     return None
 

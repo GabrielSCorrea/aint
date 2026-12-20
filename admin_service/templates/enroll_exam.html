@@ -13,7 +13,7 @@
 {% if error %}<p class="error">{{error}}</p>{% endif %}
 
 {% if not closed %}
-<form action="/exams/{{exam.id}}/enroll" method="post">
+<form id="enroll-form" action="/exams/{{exam.id}}/enroll" method="post">
   <div class="columns">
     <p>
       Student:
@@ -26,7 +26,7 @@
       <ul id="selected-students"></ul>
     </div>
   </div>
-  <p><input type="submit" value="Enroll"></p>
+  <p><input type="submit" id="enroll" value="Enroll"></p>
 </form>
 
 <script>
@@ -70,6 +70,19 @@
       select.add(option, next || null);
       select.value = "";
     };
+  };
+
+  // the form cannot be sent again while the students are being enrolled
+  const enrollButton = document.getElementById("enroll");
+  document.getElementById("enroll-form").onsubmit = function () {
+    enrollButton.disabled = true;
+    enrollButton.value = "Enrolling...";
+  };
+
+  // the browser can keep the disabled button when the user goes back to this page
+  window.onpageshow = function () {
+    enrollButton.disabled = false;
+    enrollButton.value = "Enroll";
   };
 </script>
 {% endif %}

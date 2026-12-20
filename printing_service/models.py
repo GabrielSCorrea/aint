@@ -84,7 +84,7 @@ class ResolutionSheet(Base):
 
         sheet_ids = []
         for sheet in sheets:
-            sheet.pdf = utils.make_sheet_pdf(sheet.id, title)
+            sheet.pdf = utils.make_sheet_pdf(exam_id, sheet.id, title)
             sheet_ids.append(sheet.id)
 
         session.commit()

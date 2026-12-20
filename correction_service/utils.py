@@ -1,3 +1,5 @@
+import re
+
 import cv2
 import numpy as np
 import pymupdf
@@ -35,6 +37,11 @@ def get_exams():
 # the sheets printed for the exam, that admin gets from the printing service
 def get_sheet_ids(exam_id):
     return call_admin(f"/exams/{exam_id}/sheets")
+
+
+# the sheets of the exam that were linked to a student in the presence service
+def get_linked_sheet_ids(exam_id):
+    return call_admin(f"/exams/{exam_id}/linked-sheets")
 
 
 # the exams of the student, with the sheet that was used in each one
@@ -162,6 +169,13 @@ def cover_qr_codes_with_gray_squares(
             )
 
 
+# the QR codes of the sheets have the exam and the sheet, for example 1-12
+def parse_sheet_id(qr_code):
+    match = re.fullmatch(r"[0-9]+-([0-9]+)", qr_code)
+
+    return int(match[1]) if match else None
+
+
 def split_scan(pdf):
     try:
         document = pymupdf.open(stream=pdf, filetype="pdf")
@@ -182,8 +196,9 @@ def split_scan(pdf):
         sheet_ids = []
         for values in qr_values[first_sheet_page : first_sheet_page + QUESTIONS]:
             for value in values:
-                if value.isdigit() and int(value) not in sheet_ids:
-                    sheet_ids.append(int(value))
+                sheet_id = parse_sheet_id(value)
+                if sheet_id is not None and sheet_id not in sheet_ids:
+                    sheet_ids.append(sheet_id)
 
         if len(sheet_ids) != 1:
             raise ValueError(

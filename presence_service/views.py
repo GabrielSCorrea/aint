@@ -12,11 +12,32 @@ def attendances_page():
     return render_template("attendances.html")
 
 
-def get_exams():
+# receives the photo of a sheet and returns its exam and sheet, that are in the QR code
+def read_qr_code():
+    photo = request.files.get("photo")
+    if not photo:
+        return jsonify(error="choose a photo of the sheet"), 400
+
+    exam_id, sheet_id, error = utils.read_sheet(photo.read())
+    if error:
+        return jsonify(error=error), 400
+
     try:
-        return jsonify(utils.get_exams())
+        exam = utils.get_exam(exam_id)
+        sheet_ids = utils.get_sheet_ids(exam_id)
     except utils.ServiceUnavailable:
-        return jsonify(error="could not get the exams"), 503
+        return jsonify(error="could not verify the sheet, try again later"), 503
+
+    if exam is None or sheet_ids is None or sheet_id not in sheet_ids:
+        return jsonify(error="this sheet was not printed for any exam"), 400
+
+    attendance = models.Attendance.for_sheet(sheet_id)
+
+    return jsonify(
+        exam=exam,
+        sheet_id=sheet_id,
+        student_id=attendance.student_id if attendance else None,
+    )
 
 
 # the students enrolled in the exam, with the sheet of the ones already registered
@@ -64,20 +85,17 @@ def get_student_sheets(student_id):
 
 
 def create_attendance():
-    exam_id = request.form.get("exam_id", type=int)
-    student_id = request.form.get("student_id", type=int)
-    photo = request.files.get("photo")
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return jsonify(error="invalid JSON"), 400
 
-    if exam_id is None:
-        return jsonify(error="select an exam"), 400
-    if student_id is None:
-        return jsonify(error="select a student"), 400
-    if not photo:
-        return jsonify(error="choose a photo of the sheet"), 400
+    exam_id = data.get("exam_id")
+    sheet_id = data.get("sheet_id")
+    student_id = data.get("student_id")
 
-    sheet_id, error = utils.read_sheet_id(photo.read())
-    if error:
-        return jsonify(error=error), 400
+    for value in (exam_id, sheet_id, student_id):
+        if type(value) is not int:
+            return jsonify(error="the exam, sheet and student are required"), 400
 
     # nothing is saved if the student and the sheet cannot be verified
     try:

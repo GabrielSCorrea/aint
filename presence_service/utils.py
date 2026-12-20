@@ -1,3 +1,5 @@
+import re
+
 import cv2
 import numpy as np
 import requests
@@ -25,8 +27,13 @@ def call_admin(path):
         raise ServiceUnavailable() from err
 
 
-def get_exams():
-    return call_admin("/exams")
+# returns None if the exam does not exist
+def get_exam(exam_id):
+    for exam in call_admin("/exams"):
+        if exam["id"] == exam_id:
+            return exam
+
+    return None
 
 
 # the ids of the students enrolled in the exam
@@ -57,15 +64,19 @@ def read_qr_codes(photo):
     return codes
 
 
-# returns the sheet id and the error
-def read_sheet_id(photo):
+# the QR codes of the sheets have the exam and the sheet, for example 1-12
+# returns the exam id, the sheet id and the error
+def read_sheet(photo):
     codes = read_qr_codes(photo)
 
     if not codes:
-        return None, "could not read the QR code, try another photo"
+        return None, None, "could not read the QR code, try another photo"
     if len(codes) > 1:
-        return None, "the photo has more than one QR code, show only one sheet"
-    if not codes[0].isdecimal():
-        return None, "this is not the QR code of a resolution sheet"
+        error = "the photo has more than one QR code, show only one sheet"
+        return None, None, error
 
-    return int(codes[0]), None
+    match = re.fullmatch(r"([0-9]+)-([0-9]+)", codes[0])
+    if not match:
+        return None, None, "this is not the QR code of a resolution sheet"
+
+    return int(match[1]), int(match[2]), None

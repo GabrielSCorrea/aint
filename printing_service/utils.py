@@ -53,12 +53,13 @@ def add_qr_code_to_pages(document, value) -> None:
             page.insert_image(qr_rect, stream=image_bytes)
 
 
-def make_sheet_pdf(sheet_id, title):
+# the QR code has the exam and the sheet, for example 1-12
+def make_sheet_pdf(exam_id, sheet_id, title):
     document = pymupdf.open(TEMPLATE_FILE)
     document.delete_page(0)
 
     add_page_titles(document, title)
-    add_qr_code_to_pages(document, str(sheet_id))
+    add_qr_code_to_pages(document, f"{exam_id}-{sheet_id}")
 
     return document.tobytes()
 

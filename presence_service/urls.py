@@ -7,7 +7,7 @@ def register_urls(app):
     # the single page, everything else is done with the REST endpoints
     app.add_url_rule("/attendances", view_func=views.attendances_page)
 
-    app.add_url_rule("/api/exams", view_func=views.get_exams)
+    app.add_url_rule("/api/qr-codes", view_func=views.read_qr_code, methods=["POST"])
     app.add_url_rule("/api/exams/<int:exam_id>/students", view_func=views.get_students)
     # used by the admin service
     app.add_url_rule(

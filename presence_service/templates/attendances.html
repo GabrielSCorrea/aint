@@ -5,30 +5,32 @@
 
 <p id="message" hidden></p>
 
+<p>Photo of the sheet: <input type="file" id="photo" accept="image/jpeg,image/png"></p>
+
 <div class="columns">
-  <form id="attendance-form">
-    <p>Exam:
-      <select id="exam" name="exam_id" required>
-        <option value="">Select an exam</option>
-      </select>
-    </p>
+  <form id="attendance-form" hidden>
+    <p>Exam: <strong id="exam"></strong></p>
+    <p>Sheet: <strong id="sheet"></strong></p>
     <p>Student:
-      <select id="student" name="student_id" required>
+      <select id="student" required>
         <option value="">Select a student</option>
       </select>
     </p>
-    <p>Photo of the sheet: <input type="file" id="photo" name="photo" accept="image/jpeg,image/png" required></p>
     <p><input type="submit" id="save" value="Save"></p>
   </form>
 
-  <div>
-    <h4>Registered students (<span id="registered-count">0</span>)</h4>
+  <div id="registered-students" hidden>
+    <h4>Registered in <span id="registered-exam"></span> (<span id="registered-count">0</span>)</h4>
     <ul id="registered"></ul>
   </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
 <script>
+  // the exam and the sheet of the last photo
+  let exam = null;
+  let sheetId = null;
+
   function showMessage(type, text) {
     $("#message").attr("class", type).text(text).prop("hidden", false);
   }
@@ -43,22 +45,52 @@
     }
   }
 
-  function loadExams() {
+  // sends the photo, the answer has the exam and the sheet of the QR code
+  function readPhoto() {
+    if (!$("#photo").val()) {
+      return;
+    }
+
+    const data = new FormData();
+    data.append("photo", $("#photo")[0].files[0]);
+
+    $("#message").prop("hidden", true);
+    $("#attendance-form").prop("hidden", true);
+    $("#photo").prop("disabled", true);
+
     $.ajax({
-      url: "/api/exams",
-      type: "GET",
-      success: function (exams) {
-        for (const exam of exams) {
-          $("#exam").append($("<option>").val(exam.id).text(exam.course + " - " + exam.date));
+      url: "/api/qr-codes",
+      type: "POST",
+      data: data,
+      // the photo is sent as a file, not as text
+      processData: false,
+      contentType: false,
+      success: function (qrCode) {
+        exam = qrCode.exam;
+        sheetId = qrCode.sheet_id;
+        $("#exam").text(exam.course + " - " + exam.date);
+        $("#sheet").text(sheetId);
+
+        if (qrCode.student_id === null) {
+          $("#attendance-form").prop("hidden", false);
+        } else {
+          showMessage("error", "sheet " + sheetId + " is already assigned to " + userName(qrCode.student_id));
         }
+        loadStudents();
       },
       error: showError,
+      complete: function () {
+        $("#photo").val("").prop("disabled", false);
+      },
     });
   }
 
   // students without a sheet go to the dropdown, the others go to the list
   // the proxy adds the function userName, with the names from the user service
-  function showStudents(examId, students) {
+  function showStudents(students) {
+    $("#student option").slice(1).remove();
+    $("#registered").empty();
+
     students.sort((a, b) => userName(a.id).localeCompare(userName(b.id)));
     for (const student of students) {
       if (student.sheet_id === null) {
@@ -66,40 +98,24 @@
       } else {
         const removeButton = $("<button type='button' class='remove'>").text("Remove");
         removeButton.on("click", function () {
-          removeAttendance(examId, student);
+          removeAttendance(student);
         });
         $("#registered").append(
           $("<li>").text(userName(student.id) + " → sheet " + student.sheet_id + " ").append(removeButton)
         );
       }
     }
+
+    $("#registered-exam").text(exam.course + " - " + exam.date);
     $("#registered-count").text($("#registered li").length);
+    $("#registered-students").prop("hidden", false);
   }
 
   function loadStudents() {
-    const examId = $("#exam").val();
-
-    function clearStudents() {
-      $("#student option").slice(1).remove();
-      $("#registered").empty();
-      $("#registered-count").text(0);
-    }
-
-    clearStudents();
-    if (!examId) {
-      return;
-    }
-
     $.ajax({
-      url: "/api/exams/" + examId + "/students",
+      url: "/api/exams/" + exam.id + "/students",
       type: "GET",
-      success: function (students) {
-        // ignores the answer if another exam was selected in the meantime
-        if ($("#exam").val() === examId) {
-          clearStudents();
-          showStudents(examId, students);
-        }
-      },
+      success: showStudents,
       error: showError,
     });
   }
@@ -111,25 +127,27 @@
     $.ajax({
       url: "/api/attendances",
       type: "POST",
-      data: new FormData(this),
-      // the photo is sent as a file, not as text
-      processData: false,
-      contentType: false,
+      contentType: "application/json",
+      data: JSON.stringify({
+        exam_id: exam.id,
+        sheet_id: sheetId,
+        student_id: Number($("#student").val()),
+      }),
       success: function (attendance) {
         showMessage("success", userName(attendance.student_id) + " → sheet " + attendance.sheet_id + " saved");
+        $("#attendance-form").prop("hidden", true);
         loadStudents();
       },
       error: showError,
       complete: function () {
-        $("#photo").val("");
         $("#save").prop("disabled", false);
       },
     });
   }
 
-  function removeAttendance(examId, student) {
+  function removeAttendance(student) {
     $.ajax({
-      url: "/api/attendances/" + examId + "/" + student.id,
+      url: "/api/attendances/" + exam.id + "/" + student.id,
       type: "DELETE",
       success: function () {
         showMessage("success", userName(student.id) + " removed from sheet " + student.sheet_id);
@@ -139,11 +157,7 @@
     });
   }
 
-  $("#exam").on("change", function () {
-    $("#message").prop("hidden", true);
-    loadStudents();
-  });
+  $("#photo").on("change", readPhoto);
   $("#attendance-form").on("submit", saveAttendance);
-  loadExams();
 </script>
 {% endblock %}

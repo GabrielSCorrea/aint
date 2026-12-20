@@ -167,6 +167,11 @@ input[type="submit"]:hover {
   background: var(--navy);
 }
 
+input[type="submit"]:disabled {
+  background: var(--muted);
+  cursor: wait;
+}
+
 code {
   padding: 1px 6px;
   border-radius: 4px;

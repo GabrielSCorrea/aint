@@ -55,6 +55,16 @@ def get_exam_pdf(exam_id):
         raise ServiceUnavailable() from err
 
 
+# the sheets of the exam that were linked to a student by the invigilators
+def get_linked_sheet_ids(exam_id):
+    sheet_ids = []
+    for attendance in call_api(f"{PRESENCE_API}/attendances"):
+        if attendance["exam_id"] == exam_id:
+            sheet_ids.append(attendance["sheet_id"])
+
+    return sheet_ids
+
+
 # the sheet that the student used in each exam, by exam id
 def get_student_sheets(student_id):
     sheets = {}
