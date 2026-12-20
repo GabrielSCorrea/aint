@@ -7,6 +7,7 @@ from settings import (
     SECRET_KEY,
     SESSION_COOKIE_NAME,
     SUPERUSER_NAME,
+    SUPERUSER_NUMBER,
     SUPERUSER_PASSWORD,
     session,
 )
@@ -27,7 +28,7 @@ def remove_session(exception=None):
     session.remove()
 
 
-User.ensure_superuser(SUPERUSER_NAME, SUPERUSER_PASSWORD)
+User.ensure_superuser(SUPERUSER_NUMBER, SUPERUSER_NAME, SUPERUSER_PASSWORD)
 session.remove()
 
 

@@ -35,7 +35,6 @@ def schedule_exam():
         return redirect("/exams")
 
 
-# the students are only identified by the id, the proxy verifies the ids and shows the names
 def enroll_exam(exam_id):
     exam = models.Exam.get(exam_id)
 
@@ -48,7 +47,6 @@ def enroll_exam(exam_id):
         error = "printing service unavailable"
         return render_enroll_page(exam, closed=True, error=error), 503
 
-    # each enrolled student needs a sheet, so the enrollment closes when they are printed
     if printed:
         error = "the sheets were already printed, no more students can be enrolled"
         return render_enroll_page(exam, closed=True, error=error)
@@ -108,7 +106,6 @@ def order_printing(exam_id):
     return render_template("order_printing.html", exam=exam, error=error)
 
 
-# the PDF is in the printing service, that is only accessed by this service
 def download_exam_pdf(exam_id):
     try:
         pdf = utils.get_exam_pdf(exam_id)
@@ -127,7 +124,7 @@ def download_exam_pdf(exam_id):
 
 
 def list_enrollments():
-    student_id = request.headers.get("X-User-Id", type=int)
+    student_id = request.headers.get("User-Id", type=int)
 
     return render_template(
         "list_enrollments.html",
@@ -147,7 +144,6 @@ def dashboard():
         attended_sheets = attended.get(exam.id, [])
         complete_sheets = complete.get(exam.id, [])
 
-        # the sheets of the students that attended, but without all the pages scanned
         missing = 0
         for sheet_id in attended_sheets:
             if sheet_id not in complete_sheets:
@@ -177,7 +173,6 @@ def get_exams():
     return jsonify(exams)
 
 
-# the ids of the enrolled students
 def get_exam_students(exam_id):
     exam = models.Exam.get(exam_id)
     if exam is None:
@@ -196,18 +191,16 @@ def get_exam_sheets(exam_id):
         return jsonify(error="printing service unavailable"), 503
 
 
-# only the sheets, the students are not revealed to the correction service
-def get_exam_linked_sheets(exam_id):
+def get_exam_assigned_sheets(exam_id):
     if models.Exam.get(exam_id) is None:
         return jsonify(error="exam not found"), 404
 
     try:
-        return jsonify(utils.get_linked_sheet_ids(exam_id))
+        return jsonify(utils.get_assigned_sheet_ids(exam_id))
     except utils.ServiceUnavailable:
         return jsonify(error="presence service unavailable"), 503
 
 
-# the exams where the student is enrolled, with the sheet that was used in each one
 def get_student_exams(student_id):
     try:
         sheets = utils.get_student_sheets(student_id)

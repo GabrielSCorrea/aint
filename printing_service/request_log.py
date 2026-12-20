@@ -22,10 +22,10 @@ def get_resource():
 # sends the request that was received to the log service
 def log_request(response):
     data = {
-        "client": request.headers.get("X-Client", f"browser {request.remote_addr}"),
+        "client": request.headers.get("Client", f"browser {request.remote_addr}"),
         "server": SERVICE_NAME,
         "endpoint": f"{request.method} {request.url_rule or request.path}",
-        "user": request.headers.get("X-User-Id", "-"),
+        "user": request.headers.get("User-Id", "-"),
         "resource": get_resource(),
         "status": response.status_code,
     }

@@ -40,7 +40,7 @@ class Exam(Base):
         if not course:
             return "course is empty"
 
-        # a course has only one exam in each day
+        # a course can only one exam in each day
         for exam in session.query(cls).filter_by(date=exam_date):
             if exam.course.casefold() == course.casefold():
                 return f"{exam.course} already has an exam on {date}"

@@ -11,7 +11,7 @@ def index():
 
 # the exams of the student that made the request, identified by the proxy
 def list_grades():
-    student_id = request.headers.get("X-User-Id", type=int)
+    student_id = request.headers.get("User-Id", type=int)
 
     try:
         exams = utils.get_student_exams(student_id)

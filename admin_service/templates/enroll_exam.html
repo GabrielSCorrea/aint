@@ -34,20 +34,17 @@
   const select = document.getElementById("student-select");
   const selectedList = document.getElementById("selected-students");
 
-  // the proxy adds the list of users, here with all the students
   for (const student of users) {
     if (!enrolledIds.includes(student.id)) {
-      select.add(new Option(student.name, student.id));
+      select.add(new Option(userName(student.id), student.id));
     }
   }
 
-  // moves the selected student from the dropdown to the list
   select.onchange = function () {
     const option = select.selectedOptions[0];
     option.remove();
     select.value = "";
 
-    // the id that is sent in the POST
     const input = document.createElement("input");
     input.type = "hidden";
     input.name = "student_ids";
@@ -62,7 +59,6 @@
     item.append(option.text + " ", removeButton, input);
     selectedList.append(item);
 
-    // puts the student back in the dropdown, in alphabetical order
     removeButton.onclick = function () {
       item.remove();
       const students = Array.from(select.options).slice(1);
@@ -72,14 +68,12 @@
     };
   };
 
-  // the form cannot be sent again while the students are being enrolled
   const enrollButton = document.getElementById("enroll");
   document.getElementById("enroll-form").onsubmit = function () {
     enrollButton.disabled = true;
     enrollButton.value = "Enrolling...";
   };
 
-  // the browser can keep the disabled button when the user goes back to this page
   window.onpageshow = function () {
     enrollButton.disabled = false;
     enrollButton.value = "Enroll";

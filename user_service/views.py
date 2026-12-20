@@ -9,13 +9,13 @@ def login():
     if request.method == "GET":
         return render_template("login.html")
 
-    name = request.form["name"].strip()
+    number = request.form["number"].strip()
     password = request.form["password"]
 
-    user = models.User.authenticate(name, password)
+    user = models.User.authenticate(number, password)
 
     if not user:
-        error = "invalid name or password"
+        error = "invalid card number or password"
     elif not user.is_superuser:
         error = "only super users can log in here"
     else:
@@ -23,7 +23,7 @@ def login():
 
         return redirect("/users")
 
-    return render_template("login.html", error=error, name=name)
+    return render_template("login.html", error=error, number=number)
 
 
 def logout():
@@ -47,18 +47,25 @@ def add_user():
     if request.method == "GET":
         return render_template("add_user.html", roles=models.ROLES)
     else:
+        number = request.form["number"].strip()
         name = request.form["name"].strip()
         password = request.form["password"]
         role = request.form["role"]
 
-        error = models.User.validate(name, password, role)
+        error = models.User.validate(number, name, password, role)
+
+        if error is None and not models.User.create(number, name, password, role):
+            error = f"card number '{number}' is already in use"
 
         if error:
             return render_template(
-                "add_user.html", roles=models.ROLES, error=error, name=name, role=role
+                "add_user.html",
+                roles=models.ROLES,
+                error=error,
+                number=number,
+                name=name,
+                role=role,
             )
-
-        models.User.create(name, password, role)
 
         return redirect("/users")
 
@@ -74,6 +81,9 @@ def bulk_add_users():
         if not users and not errors:
             errors = ["no users given"]
 
+        if not errors and not models.User.bulk_create(users):
+            errors = ["some of the card numbers are already in use"]
+
         if errors:
             return render_template(
                 "bulk_add_users.html",
@@ -82,33 +92,34 @@ def bulk_add_users():
                 errors=errors,
             )
 
-        models.User.bulk_create(users)
-
         return redirect("/users")
 
 
 def user_json(user):
-    return {"id": user.id, "name": user.name, "role": user.role_name}
+    return {
+        "id": user.id,
+        "number": user.number,
+        "name": user.name,
+        "role": user.role_name,
+    }
 
 
 def api_login():
     data = request.get_json(silent=True) or {}
-    name = str(data.get("name", "")).strip()
+    number = str(data.get("number", "")).strip()
     password = str(data.get("password", ""))
 
-    if not name or not password:
-        return jsonify(error="name and password are required"), 400
+    if not number or not password:
+        return jsonify(error="card number and password are required"), 400
 
-    user = models.User.authenticate(name, password)
+    user = models.User.authenticate(number, password)
 
-    # super users only log in here, so for the other services they do not exist
     if not user or user.is_superuser:
-        return jsonify(error="invalid name or password"), 401
+        return jsonify(error="invalid card number or password"), 401
 
     return jsonify(user_json(user))
 
 
-# GET /api/users?role=student
 def get_users():
     role = request.args.get("role")
 

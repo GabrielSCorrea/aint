@@ -44,7 +44,7 @@
 
   // the proxy adds the list of users, here with all the professors
   for (const professor of users) {
-    professorSelect.add(new Option(professor.name, professor.id));
+    professorSelect.add(new Option(userName(professor.id), professor.id));
   }
   professorSelect.value = "{{professor_id or ''}}";
   const professorOptions = Array.from(professorSelect.options);
@@ -52,13 +52,11 @@
   function updatePage() {
     const examAssignments = assignments.filter((a) => a.exam_id == examSelect.value);
 
-    // if the question already has a professor, shows the name instead of the dropdown
     const assigned = examAssignments.find((a) => a.question_number == questionSelect.value);
     assignedProfessor.textContent = assigned ? "Professor assigned: " + userName(assigned.professor_id) : "";
     assignedProfessor.hidden = !assigned;
     professorFields.hidden = Boolean(assigned);
 
-    // only shows the professors without a question in this exam
     const selected = professorSelect.value;
     const available = professorOptions.filter(
       (option) => !examAssignments.some((a) => a.professor_id == option.value)

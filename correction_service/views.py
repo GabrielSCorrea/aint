@@ -97,11 +97,11 @@ def remove_scan(exam_pdf_id):
     return redirect("/scans")
 
 
-# the sheets must be from the selected exam, linked to a student and not be uploaded yet
+# the sheets must be from the selected exam, assigned to a student and not be uploaded yet
 def validate_sheets(exam_id, sheet_ids):
     try:
         exam_sheet_ids = utils.get_sheet_ids(exam_id)
-        linked_sheet_ids = utils.get_linked_sheet_ids(exam_id)
+        assigned_sheet_ids = utils.get_assigned_sheet_ids(exam_id)
     except utils.ServiceUnavailable:
         return "could not verify the sheets, try again later"
 
@@ -120,7 +120,7 @@ def validate_sheets(exam_id, sheet_ids):
     # without the student nobody would see the grades, so the sheets are shown by page
     pages = []
     for position, sheet_id in enumerate(sheet_ids):
-        if sheet_id not in linked_sheet_ids:
+        if sheet_id not in assigned_sheet_ids:
             first_page = position * QUESTIONS + 1
             pages.append(f"{first_page}-{first_page + QUESTIONS - 1}")
 
@@ -189,7 +189,7 @@ def download_scan(exam_pdf_id):
 
 # the user that made the request, identified by the proxy
 def current_user_id():
-    return request.headers.get("X-User-Id", type=int)
+    return request.headers.get("User-Id", type=int)
 
 
 # professors can only access the answers of the questions assigned to them

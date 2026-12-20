@@ -7,7 +7,8 @@ SECRET_KEY = environ.get("SECRET_KEY", "dev-user-service-key")
 # cookies are shared between ports, so each service needs its own cookie name
 SESSION_COOKIE_NAME = "user_service_session"
 
-# the super user created when the database has none
+
+SUPERUSER_NUMBER = environ.get("SUPERUSER_NUMBER", "0000")
 SUPERUSER_NAME = environ.get("SUPERUSER_NAME", "superuser")
 SUPERUSER_PASSWORD = environ.get("SUPERUSER_PASSWORD", "superuser")
 

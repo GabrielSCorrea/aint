@@ -6,9 +6,10 @@
   // the services only know the ids, the names come from the user service
   const users = {{users | tojson}};
 
+  // with the card number, as two people can have the same name
   function userName(id) {
     const user = users.find((user) => user.id == id);
-    return user ? user.name : "unknown user (id " + id + ")";
+    return user ? user.name + " (" + user.number + ")" : "unknown user (id " + id + ")";
   }
 </script>
 {% endif %}

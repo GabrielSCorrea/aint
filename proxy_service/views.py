@@ -113,21 +113,21 @@ def login():
     if request.method == "GET":
         return render_template("login.html")
 
-    name = request.form["name"].strip()
+    number = request.form["number"].strip()
     password = request.form["password"]
 
     try:
         status, data = call_api(
-            "POST", f"{USER_API}/login", {"name": name, "password": password}
+            "POST", f"{USER_API}/login", {"number": number, "password": password}
         )
     except ServiceUnavailable:
         return render_template(
-            "login.html", error="user service unavailable", name=name
+            "login.html", error="user service unavailable", number=number
         )
 
     if status != 200:
         error = data.get("error", "login failed")
-        return render_template("login.html", error=error, name=name)
+        return render_template("login.html", error=error, number=number)
 
     login_user(User(data))
 

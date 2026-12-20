@@ -25,7 +25,6 @@ def call_admin(path):
         raise ServiceUnavailable() from err
 
 
-# the course and date of every exam in the admin service, by id
 def get_exams():
     exams = {}
     for exam in call_admin("/exams"):
@@ -34,22 +33,18 @@ def get_exams():
     return exams
 
 
-# the sheets printed for the exam, that admin gets from the printing service
 def get_sheet_ids(exam_id):
     return call_admin(f"/exams/{exam_id}/sheets")
 
 
-# the sheets of the exam that were linked to a student in the presence service
-def get_linked_sheet_ids(exam_id):
-    return call_admin(f"/exams/{exam_id}/linked-sheets")
+def get_assigned_sheet_ids(exam_id):
+    return call_admin(f"/exams/{exam_id}/assigned-sheets")
 
 
-# the exams of the student, with the sheet that was used in each one
 def get_student_exams(student_id):
     return call_admin(f"/students/{student_id}/exams")
 
 
-# saves the grade in the grades service
 def send_grade(correction, grade):
     try:
         response = requests.put(
@@ -66,12 +61,10 @@ def send_grade(correction, grade):
 def make_resolution_pdf(images):
     document = pymupdf.open()
     for image in images:
-        pixmap = pymupdf.Pixmap(image)
-        # the images have twice the size of the page
-        page = document.new_page(width=pixmap.width / 2, height=pixmap.height / 2)
+        page = document.new_page()
         page.insert_image(page.rect, stream=image)
 
-    return document.tobytes(garbage=3, deflate=True)
+    return document.tobytes(deflate=True)
 
 
 def parse_grade(text):
@@ -169,7 +162,7 @@ def cover_qr_codes_with_gray_squares(
             )
 
 
-# the QR codes of the sheets have the exam and the sheet, for example 1-12
+# the QR codes of the sheets have the exam and the sheet
 def parse_sheet_id(qr_code):
     match = re.fullmatch(r"[0-9]+-([0-9]+)", qr_code)
 

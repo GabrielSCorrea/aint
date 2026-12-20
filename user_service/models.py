@@ -1,8 +1,8 @@
 from enum import IntEnum
-
 from flask_bcrypt import Bcrypt
 from flask_login import UserMixin
 from sqlalchemy import Column, Integer, String
+from sqlalchemy.exc import IntegrityError
 
 from settings import Base, engine, session
 
@@ -17,7 +17,6 @@ class Role(IntEnum):
     SUPERUSER = 4
 
 
-# the roles that can be given to a new user
 ROLES = []
 for role in Role:
     if role != Role.SUPERUSER:
@@ -27,12 +26,13 @@ for role in Role:
 class User(UserMixin, Base):
     __tablename__ = "users"
     id = Column(Integer, primary_key=True)
+    number = Column(String, nullable=False, unique=True)
     name = Column(String, nullable=False)
     password = Column(String, nullable=False)
     role = Column(Integer, nullable=False)
 
     def __repr__(self):
-        return f"<User(id={self.id}, name='{self.name}', role='{self.role_name}')>"
+        return f"<User(id={self.id}, number='{self.number}', name='{self.name}', role='{self.role_name}')>"
 
     @property
     def role_name(self):
@@ -50,15 +50,19 @@ class User(UserMixin, Base):
         return bcrypt.generate_password_hash(password).decode("utf-8")
 
     @classmethod
-    def validate(cls, name, password, role):
+    def validate(cls, number, name, password, role):
+        if not number:
+            return "card number is empty"
+        if not (number.isascii() and number.isdigit()):
+            return f"invalid card number '{number}' (only digits)"
         if not name:
             return "name is empty"
         if not password:
             return "password is empty"
         if role not in ROLES:
             return f"invalid role '{role}' (must be one of: {', '.join(ROLES)})"
-        if cls.get_by_name(name):
-            return f"name '{name}' is already in use"
+        if cls.get_by_number(number):
+            return f"card number '{number}' is already in use"
 
         return None
 
@@ -80,49 +84,48 @@ class User(UserMixin, Base):
         return session.get(cls, user_id)
 
     @classmethod
-    def get_by_name(cls, name):
-        return session.query(cls).filter_by(name=name).first()
+    def get_by_number(cls, number):
+        return session.query(cls).filter_by(number=number).first()
 
     @classmethod
-    def authenticate(cls, name, password):
-        user = cls.get_by_name(name)
+    def authenticate(cls, number, password):
+        user = cls.get_by_number(number)
         if user and user.check_password(password):
             return user
 
         return None
 
     @classmethod
-    def create(cls, name, password, role):
-        user = cls(
-            name=name, password=cls.hash_password(password), role=Role[role.upper()]
-        )
-
-        session.add(user)
-        session.commit()
-
-        return user
+    def create(cls, number, name, password, role):
+        return cls.bulk_create([(number, name, password, role)])
 
     @classmethod
     def bulk_create(cls, users_data):
-        for name, password, role in users_data:
+        for number, name, password, role in users_data:
             session.add(
                 cls(
+                    number=number,
                     name=name,
                     password=cls.hash_password(password),
                     role=Role[role.upper()],
                 )
             )
-        session.commit()
+
+        try:
+            session.commit()
+        except IntegrityError:
+            session.rollback()
+            return False
+
+        return True
 
     @classmethod
-    def ensure_superuser(cls, name, password):
+    def ensure_superuser(cls, number, name, password):
+        # can only habe one super user
         if session.query(cls).filter_by(role=Role.SUPERUSER).first():
             return
 
-        if cls.get_by_name(name):
-            raise ValueError(f"cannot create the super user, name '{name}' is in use")
-
-        cls.create(name, password, Role.SUPERUSER.name)
+        cls.create(number, name, password, Role.SUPERUSER.name)
 
 
 Base.metadata.create_all(engine)

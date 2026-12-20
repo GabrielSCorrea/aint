@@ -3,7 +3,7 @@
 {% block content %}
 <h3>Bulk Add Users</h3>
 
-<p>One user per line: <code>name,password,role</code></p>
+<p>One user per line: <code>number,name,password,role</code></p>
 <p>Valid roles: {{ roles | join(", ") }}</p>
 
 {% if errors %}
@@ -23,13 +23,11 @@
 <script>
   const addButton = document.getElementById("add");
 
-  // saving the passwords takes some seconds, so the form cannot be sent again
   document.getElementById("bulk-form").onsubmit = function () {
     addButton.disabled = true;
     addButton.value = "Adding...";
   };
 
-  // the browser can keep the disabled button when the user goes back to this page
   window.onpageshow = function () {
     addButton.disabled = false;
     addButton.value = "Add users";

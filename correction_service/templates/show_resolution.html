@@ -4,7 +4,7 @@
 <h3>{{exam.course}} ({{exam.date}})</h3>
 
 <p>Final grade: {{"%g" | format(total | round(2))}} / {{max_total}}</p>
-<p><a href="/resolutions/{{exam.sheet_id}}/pdf">Open PDF</a></p>
+<p><a href="/resolutions/{{exam.sheet_id}}/pdf" target="_blank">Open PDF</a></p>
 
 {% for c in corrections %}
 <h4>Question {{c.question_number}}: {{"%g" | format(c.grade)}} / {{max_grade}}</h4>
