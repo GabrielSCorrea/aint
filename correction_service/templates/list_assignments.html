@@ -8,7 +8,7 @@
   <tr><th>Exam</th><th>Question</th><th>Professor</th></tr>
   {% for a in assignments %}
   <tr>
-    <td>{{exams.get(a.exam_id, "unknown exam (id %d)" % a.exam_id)}}</td>
+    <td>{{exams.get(a.exam_id, "unknown exam")}}</td>
     <td>{{a.question_number}}</td>
     <td data-user-id="{{a.professor_id}}"></td>
   </tr>

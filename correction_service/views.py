@@ -25,13 +25,13 @@ def assign_professor():
     if request.method == "GET":
         return render_assign_page(exams)
     else:
-        exam_id = request.form.get("exam_id", type=int)
+        exam_id = request.form.get("exam_id")
         question_number = request.form.get("question_number", type=int)
-        professor_id = request.form.get("professor_id", type=int)
+        professor_id = request.form.get("professor_id")
 
         if exam_id not in exams:
             error = "select an exam"
-        elif professor_id is None:
+        elif not professor_id:
             error = "select a professor"
         else:
             error = models.ProfessorAssignment.validate(
@@ -94,6 +94,16 @@ def remove_scan(exam_pdf_id):
     return redirect("/scans")
 
 
+def get_pages(sheet_ids, selected):
+    pages = []
+    for position, sheet_id in enumerate(sheet_ids):
+        if sheet_id in selected:
+            first_page = position * QUESTIONS + 1
+            pages.append(f"{first_page}-{first_page + QUESTIONS - 1}")
+
+    return ", ".join(pages)
+
+
 def validate_sheets(exam_id, sheet_ids):
     try:
         exam_sheet_ids = utils.get_sheet_ids(exam_id)
@@ -102,25 +112,22 @@ def validate_sheets(exam_id, sheet_ids):
         return "could not verify the sheets, try again later"
 
     wrong = []
+    unassigned = []
     for sheet_id in sheet_ids:
         if sheet_id not in exam_sheet_ids:
             wrong.append(sheet_id)
+        if sheet_id not in assigned_sheet_ids:
+            unassigned.append(sheet_id)
 
     if wrong:
-        return f"sheet(s) not from the selected exam: {', '.join(map(str, wrong))}"
+        return f"pages not from the selected exam: {get_pages(sheet_ids, wrong)}"
 
     uploaded = models.QuestionCorrection.uploaded_sheets(sheet_ids)
     if uploaded:
-        return f"sheet(s) already uploaded: {', '.join(map(str, uploaded))}"
+        return f"pages already uploaded: {get_pages(sheet_ids, uploaded)}"
 
-    pages = []
-    for position, sheet_id in enumerate(sheet_ids):
-        if sheet_id not in assigned_sheet_ids:
-            first_page = position * QUESTIONS + 1
-            pages.append(f"{first_page}-{first_page + QUESTIONS - 1}")
-
-    if pages:
-        return f"pages without a student, the invigilator must register them first: {', '.join(pages)}"
+    if unassigned:
+        return f"pages without a student, the invigilator must register them first: {get_pages(sheet_ids, unassigned)}"
 
     return None
 
@@ -135,7 +142,7 @@ def upload_scan():
     if request.method == "GET":
         return render_template("upload_scan.html", exams=exams)
     else:
-        exam_id = request.form.get("exam_id", type=int)
+        exam_id = request.form.get("exam_id")
         file = request.files.get("pdf")
 
         error = None
@@ -183,7 +190,7 @@ def download_scan(exam_pdf_id):
 
 
 def current_user_id():
-    return request.headers.get("User-Id", type=int)
+    return request.headers.get("User-Id")
 
 
 def get_assigned_correction(correction_id):

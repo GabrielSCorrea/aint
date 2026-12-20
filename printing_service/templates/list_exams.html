@@ -5,10 +5,9 @@
 
 {% if exams %}
 <table border="1">
-  <tr><th>Exam Id</th><th>Date</th><th>Course</th><th>Sheets</th><th></th></tr>
+  <tr><th>Date</th><th>Course</th><th>Sheets</th><th></th></tr>
   {% for exam_id, date, course, sheets_num in exams %}
   <tr>
-    <td>{{exam_id}}</td>
     <td>{{date}}</td>
     <td>{{course}}</td>
     <td>{{sheets_num}}</td>

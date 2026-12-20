@@ -1,12 +1,12 @@
-from sqlalchemy import Column, Float, Integer, func
+from sqlalchemy import Column, Float, Integer, String, func
 from settings import MAX_GRADE, QUESTIONS, Base, engine, session
 
 
 class ExamGrade(Base):
     __tablename__ = "exam_grades"
-    sheet_id = Column(Integer, primary_key=True)
+    sheet_id = Column(String, primary_key=True)
     question_number = Column(Integer, primary_key=True)
-    exam_id = Column(Integer, nullable=False)
+    exam_id = Column(String, nullable=False)
     grade = Column(Float, nullable=False)
 
     def __repr__(self):
@@ -17,7 +17,7 @@ class ExamGrade(Base):
         if question_number not in range(1, QUESTIONS + 1):
             return f"question number must be between 1 and {QUESTIONS}"
 
-        if type(exam_id) is not int or exam_id < 1:
+        if type(exam_id) is not str or not exam_id:
             return "invalid exam id"
 
         if type(grade) not in (int, float) or not 0 <= grade <= MAX_GRADE:

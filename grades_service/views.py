@@ -10,7 +10,7 @@ def index():
 
 
 def list_grades():
-    student_id = request.headers.get("User-Id", type=int)
+    student_id = request.headers.get("User-Id")
 
     try:
         exams = utils.get_student_exams(student_id)

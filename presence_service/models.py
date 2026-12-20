@@ -1,14 +1,14 @@
 import datetime
-from sqlalchemy import Column, DateTime, Integer
+from sqlalchemy import Column, DateTime, String
 from sqlalchemy.exc import IntegrityError
 from settings import Base, engine, session
 
 
 class Attendance(Base):
     __tablename__ = "attendances"
-    exam_id = Column(Integer, primary_key=True)
-    student_id = Column(Integer, primary_key=True)
-    sheet_id = Column(Integer, nullable=False, unique=True)
+    exam_id = Column(String, primary_key=True)
+    student_id = Column(String, primary_key=True)
+    sheet_id = Column(String, nullable=False, unique=True)
     date = Column(DateTime, nullable=False)
 
     def __repr__(self):

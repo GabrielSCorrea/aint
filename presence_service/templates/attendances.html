@@ -10,7 +10,6 @@
 <div class="columns">
   <form id="attendance-form" hidden>
     <p>Exam: <strong id="exam"></strong></p>
-    <p>Sheet: <strong id="sheet"></strong></p>
     <p>Student:
       <select id="student" required>
         <option value="">Select a student</option>
@@ -66,12 +65,11 @@
         exam = qrCode.exam;
         sheetId = qrCode.sheet_id;
         $("#exam").text(exam.course + " - " + exam.date);
-        $("#sheet").text(sheetId);
 
         if (qrCode.student_id === null) {
           $("#attendance-form").prop("hidden", false);
         } else {
-          showMessage("error", "sheet " + sheetId + " is already assigned to " + userName(qrCode.student_id));
+          showMessage("error", "this sheet is already assigned to " + userName(qrCode.student_id));
         }
         loadStudents();
       },
@@ -96,7 +94,7 @@
           removeAttendance(student);
         });
         $("#registered").append(
-          $("<li>").text(userName(student.id) + " → sheet " + student.sheet_id + " ").append(removeButton)
+          $("<li>").text(userName(student.id) + " ").append(removeButton)
         );
       }
     }
@@ -126,10 +124,10 @@
       data: JSON.stringify({
         exam_id: exam.id,
         sheet_id: sheetId,
-        student_id: Number($("#student").val()),
+        student_id: $("#student").val(),
       }),
       success: function (attendance) {
-        showMessage("success", userName(attendance.student_id) + " → sheet " + attendance.sheet_id + " saved");
+        showMessage("success", userName(attendance.student_id) + " saved");
         $("#attendance-form").prop("hidden", true);
         loadStudents();
       },
@@ -145,7 +143,7 @@
       url: "/api/attendances/" + exam.id + "/" + student.id,
       type: "DELETE",
       success: function () {
-        showMessage("success", userName(student.id) + " removed from sheet " + student.sheet_id);
+        showMessage("success", userName(student.id) + " removed");
         loadStudents();
       },
       error: showError,

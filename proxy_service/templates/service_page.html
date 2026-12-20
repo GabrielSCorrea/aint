@@ -7,7 +7,7 @@
 
   function userName(id) {
     const user = users.find((user) => user.id == id);
-    return user ? user.name + " (" + user.number + ")" : "unknown user (id " + id + ")";
+    return user ? user.name + " (" + user.number + ")" : "unknown user";
   }
 </script>
 {% endif %}

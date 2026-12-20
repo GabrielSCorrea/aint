@@ -5,10 +5,9 @@
 
 {% if enrollments %}
 <table border="1">
-  <tr><th>Exam Id</th><th>Date</th><th>Course</th></tr>
+  <tr><th>Date</th><th>Course</th></tr>
   {% for en in enrollments %}
   <tr>
-    <td>{{en.exam.id}}</td>
     <td>{{en.exam.date}}</td>
     <td>{{en.exam.course}}</td>
   </tr>

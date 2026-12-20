@@ -41,7 +41,7 @@ def print_exam(exam_id, date, course, sheets_num):
         raise Fault(INVALID_DATA_FAULT, error)
 
     if models.ResolutionSheet.is_printed(exam_id):
-        error = f"exam {exam_id} already has resolution sheets"
+        error = "this exam already has resolution sheets"
         raise Fault(ALREADY_PRINTED_FAULT, error)
 
     return models.ResolutionSheet.bulk_create(exam_id, date, course, sheets_num)
@@ -54,6 +54,6 @@ def get_sheet_ids(exam_id):
 def get_exam_pdf(exam_id):
     pdf = make_exam_pdf(exam_id)
     if pdf is None:
-        raise Fault(NOT_PRINTED_FAULT, f"exam {exam_id} was not printed")
+        raise Fault(NOT_PRINTED_FAULT, "this exam was not printed")
 
     return Binary(pdf)

@@ -1,14 +1,19 @@
 import datetime
+import uuid
 
-from sqlalchemy import Column, Date, ForeignKey, Integer, String
+from sqlalchemy import Column, Date, ForeignKey, String
 from sqlalchemy.orm import relationship
 
 from settings import Base, engine, session
 
 
+def new_id():
+    return str(uuid.uuid4())
+
+
 class Exam(Base):
     __tablename__ = "exams"
-    id = Column(Integer, primary_key=True)
+    id = Column(String, primary_key=True, default=new_id)
     date = Column(Date, nullable=False)
     course = Column(String, nullable=False)
 
@@ -49,7 +54,7 @@ class Exam(Base):
 
     @classmethod
     def all(cls):
-        return session.query(cls).order_by(cls.id).all()
+        return session.query(cls).order_by(cls.date, cls.course).all()
 
     @classmethod
     def get(cls, exam_id):
@@ -67,8 +72,8 @@ class Exam(Base):
 
 class Enrollment(Base):
     __tablename__ = "enrollments"
-    exam_id = Column(Integer, ForeignKey("exams.id"), primary_key=True)
-    student_id = Column(Integer, primary_key=True)
+    exam_id = Column(String, ForeignKey("exams.id"), primary_key=True)
+    student_id = Column(String, primary_key=True)
 
     exam = relationship("Exam", back_populates="enrollments")
 
@@ -79,8 +84,9 @@ class Enrollment(Base):
     def for_student(cls, student_id):
         return (
             session.query(cls)
+            .join(cls.exam)
             .filter(cls.student_id == student_id)
-            .order_by(cls.exam_id)
+            .order_by(Exam.date, Exam.course)
             .all()
         )
 

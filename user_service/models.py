@@ -1,3 +1,4 @@
+import uuid
 from enum import IntEnum
 from flask_bcrypt import Bcrypt
 from flask_login import UserMixin
@@ -23,9 +24,13 @@ for role in Role:
         ROLES.append(role.name.lower())
 
 
+def new_id():
+    return str(uuid.uuid4())
+
+
 class User(UserMixin, Base):
     __tablename__ = "users"
-    id = Column(Integer, primary_key=True)
+    id = Column(String, primary_key=True, default=new_id)
     number = Column(String, nullable=False, unique=True)
     name = Column(String, nullable=False)
     password = Column(String, nullable=False)
@@ -68,7 +73,7 @@ class User(UserMixin, Base):
 
     @classmethod
     def all(cls):
-        return session.query(cls).order_by(cls.id).all()
+        return session.query(cls).order_by(cls.number).all()
 
     @classmethod
     def with_role(cls, role):

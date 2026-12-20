@@ -54,7 +54,7 @@ def enroll_exam(exam_id):
     if request.method == "GET":
         return render_enroll_page(exam)
     else:
-        student_ids = request.form.getlist("student_ids", type=int)
+        student_ids = request.form.getlist("student_ids")
 
         if not student_ids:
             return render_enroll_page(exam, error="no students selected")
@@ -124,7 +124,7 @@ def download_exam_pdf(exam_id):
 
 
 def list_enrollments():
-    student_id = request.headers.get("User-Id", type=int)
+    student_id = request.headers.get("User-Id")
 
     return render_template(
         "list_enrollments.html",

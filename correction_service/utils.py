@@ -1,3 +1,5 @@
+import uuid
+
 import cv2
 import numpy as np
 import pymupdf
@@ -93,7 +95,7 @@ def read_qr_code_values(page_documents: list[pymupdf.Document]) -> list[list[str
         page = page_document[0]
 
         pixmap = page.get_pixmap(
-            matrix=pymupdf.Matrix(2, 2),
+            matrix=pymupdf.Matrix(3, 3),
             colorspace=pymupdf.csRGB,
             alpha=False,
         )
@@ -124,7 +126,7 @@ def cover_qr_codes_with_gray_squares(
     for page_document in page_documents:
         page = page_document[0]
         pixmap = page.get_pixmap(
-            matrix=pymupdf.Matrix(2, 2),
+            matrix=pymupdf.Matrix(3, 3),
             colorspace=pymupdf.csRGB,
             alpha=False,
         )
@@ -161,10 +163,13 @@ def cover_qr_codes_with_gray_squares(
 
 
 def parse_sheet_id(qr_code):
-    exam, dash, sheet = qr_code.partition("-")
-    if dash and all(p.isascii() and p.isdigit() for p in (exam, sheet)):
-        return int(sheet)
-    return None
+    _, _, sheet_id = qr_code.partition("_")
+    try:
+        uuid.UUID(sheet_id)
+    except ValueError:
+        return None
+
+    return sheet_id
 
 
 def split_scan(pdf):
@@ -199,7 +204,7 @@ def split_scan(pdf):
         sheet_id = sheet_ids.pop()
         if sheet_id in seen:
             raise ValueError(
-                f"pages {first_sheet_page + 1} - {first_sheet_page + QUESTIONS} sheet {sheet_id} appears twice"
+                f"pages {first_sheet_page + 1} - {first_sheet_page + QUESTIONS} are from a sheet that appears twice"
             )
 
         seen.append(sheet_id)

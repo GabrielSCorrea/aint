@@ -1,3 +1,4 @@
+import uuid
 import cv2
 import numpy as np
 import requests
@@ -66,8 +67,11 @@ def read_sheet(photo):
         error = "the photo has more than one QR code, show only one sheet"
         return None, None, error
 
-    exam, _, sheet = codes[0].partition("-")
-    if not all(p.isascii() and p.isdigit() for p in (exam, sheet)):
+    exam_id, _, sheet_id = codes[0].partition("_")
+    try:
+        uuid.UUID(exam_id)
+        uuid.UUID(sheet_id)
+    except ValueError:
         return None, None, "this is not the QR code of a resolution sheet"
 
-    return int(exam), int(sheet), None
+    return exam_id, sheet_id, None

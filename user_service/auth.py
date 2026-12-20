@@ -9,7 +9,7 @@ login_manager.login_message = None
 
 @login_manager.user_loader
 def load_user(user_id):
-    user = models.User.get(int(user_id))
+    user = models.User.get(user_id)
     if user is None or not user.is_superuser:
         return None
 

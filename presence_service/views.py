@@ -90,7 +90,7 @@ def create_attendance():
     student_id = data.get("student_id")
 
     for value in (exam_id, sheet_id, student_id):
-        if type(value) is not int:
+        if type(value) is not str:
             return jsonify(error="the exam, sheet and student are required"), 400
 
     try:
@@ -102,16 +102,16 @@ def create_attendance():
     if student_ids is None or sheet_ids is None:
         return jsonify(error="exam not found"), 404
     if sheet_id not in sheet_ids:
-        return jsonify(error=f"sheet {sheet_id} does not belong to this exam"), 400
+        return jsonify(error="this sheet does not belong to this exam"), 400
     if student_id not in student_ids:
         return jsonify(error="this student is not enrolled in this exam"), 400
 
     attendance = models.Attendance.get(exam_id, student_id)
     if attendance:
-        error = f"this student already has sheet {attendance.sheet_id}"
+        error = "this student already has another sheet"
         return jsonify(error=error), 409
     if models.Attendance.for_sheet(sheet_id):
-        error = f"sheet {sheet_id} is already assigned to another student"
+        error = "this sheet is already assigned to another student"
         return jsonify(error=error), 409
 
     if not models.Attendance.create(exam_id, student_id, sheet_id):
